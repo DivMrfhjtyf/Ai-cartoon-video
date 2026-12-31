@@ -39,3 +39,21 @@ For detailed scenes use `blender -b -P SKILL_DIR/scripts/cinematic.py -- scene.j
 Keys: duration, fps (default 30), size, seed, drone (orbit, reveal, flyover, follow, push_in, pull_out, crane, tracking), lens, samples, fog, particles, trees, exposure, gamma, motion_blur, motion_blur_shutter, ao_pass, normal_pass, hdri (.hdr/.exr file), audio, view, dof, characters [{from:[x,y], to:[x,y], color:[0-1 rgb]}], models [{file: .glb/.gltf/.fbx, from, to, scale}], pbr_materials [{name, object_prefix, base_color_map, roughness_map, metallic_map, normal_map, normal_strength}], tonemap. Paths are relative to the scene file. Examples: `examples/cinematic.json` and vertical 9:16 `examples/cinematic_short.json`.
 
 The renderer includes procedural colour/roughness, bump detail, optional PBR texture maps, subsurface skin, golden-hour sun or HDRI lighting, Cycles reflections, volumetric haze, particles, motion blur, bloom/glare and colour grading. `tonemap`: "aces" (default, fitted ACES-style curve) or "agx". For realistic characters, import properly licensed rigged assets; built-in primitive figures are placeholders. See `CINEMATIC_TOOLCHAIN.md` for recommended tools and asset sources.
+
+## Local realistic 3D asset catalogue
+
+Before building detailed Blender scenes, search the local asset catalogue:
+
+```bash
+python SKILL_DIR/scripts/asset_search.py search "scene keywords"
+python SKILL_DIR/scripts/asset_search.py search --category human --tag rigged
+python SKILL_DIR/scripts/asset_search.py validate
+```
+
+Catalogue metadata and Python helpers live in `asset_library/`. Keep downloaded
+models, textures, HDRIs and motion files in `asset_library/assets/`; these files
+are local-only and are not committed to Git. Reuse stable asset IDs and preserve
+character model, rig and outfit choices across shots unless the story changes
+them. Check each asset's recorded licence before use. The catalogue starts empty
+until local assets and verified metadata are added. See
+`asset_library/README.md` and `asset_library/LICENSES.md`.
