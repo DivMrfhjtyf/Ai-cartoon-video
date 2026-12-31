@@ -41,6 +41,46 @@ def mat(name, c1, c2=None, rough=.6, metal=0, scale=6, bump=.0, sss=0):
             bp.inputs["Distance"].default_value = .15
             nt.links.new(noise.outputs["Fac"], bp.inputs["Height"])
             nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+    # Subtle procedural roughness variation keeps surfaces from looking plastic.
+    rough_noise = nt.nodes.new("ShaderNodeMapRange")
+    rough_noise.inputs["From Min"].default_value = 0.0
+    rough_noise.inputs["From Max"].default_value = 1.0
+    rough_noise.inputs["To Min"].default_value = max(.04, rough * .72)
+    rough_noise.inputs["To Max"].default_value = min(1.0, rough * 1.28)
+    nt.links.new(noise.outputs["Fac"], rough_noise.inputs["Value"])
+    nt.links.new(rough_noise.outputs["Result"], b.inputs["Roughness"])
+    return m
+
+def pbr_from_maps(spec):
+    """Build a PBR material from optional BaseColor/Roughness/Metallic/Normal maps.
+    Image paths are relative to the scene JSON file; scalar values are fallbacks.
+    """
+    name = spec["name"]
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    nt = m.node_tree; bsdf = nt.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*spec.get("base_color", (.5,.5,.5)), 1)
+    bsdf.inputs["Roughness"].default_value = spec.get("roughness", .6)
+    bsdf.inputs["Metallic"].default_value = spec.get("metallic", 0.0)
+    def image_node(key, colorspace):
+        path = spec.get(key)
+        if not path: return None
+        img = bpy.data.images.load(os.path.join(BASE, path), check_existing=True)
+        img.colorspace_settings.name = colorspace
+        node = nt.nodes.new("ShaderNodeTexImage"); node.image = img
+        node.label = key
+        return node
+    base = image_node("base_color_map", "sRGB")
+    rough_map = image_node("roughness_map", "Non-Color")
+    metal_map = image_node("metallic_map", "Non-Color")
+    normal = image_node("normal_map", "Non-Color")
+    if base: nt.links.new(base.outputs["Color"], bsdf.inputs["Base Color"])
+    if rough_map: nt.links.new(rough_map.outputs["Color"], bsdf.inputs["Roughness"])
+    if metal_map: nt.links.new(metal_map.outputs["Color"], bsdf.inputs["Metallic"])
+    if normal:
+        normal_node = nt.nodes.new("ShaderNodeNormalMap")
+        normal_node.inputs["Strength"].default_value = spec.get("normal_strength", 1.0)
+        nt.links.new(normal.outputs["Color"], normal_node.inputs["Color"])
+        nt.links.new(normal_node.outputs["Normal"], bsdf.inputs["Normal"])
     return m
 
 grass = mat("grass", (.05,.13,.02), (.17,.22,.04), .9, scale=1.5, bump=.8)
@@ -157,11 +197,26 @@ for a in SC.get("characters", []):
     keys(figure(tuple(a.get("color", (.05,.12,.55)))), a)
 for a in SC.get("models", []):
     before = set(bpy.data.objects)
-    bpy.ops.import_scene.gltf(filepath=os.path.join(BASE, a["file"]))
+    model_path = os.path.join(BASE, a["file"])
+    ext = os.path.splitext(model_path)[1].lower()
+    if ext in (".glb", ".gltf"):
+        bpy.ops.import_scene.gltf(filepath=model_path)
+    elif ext == ".fbx":
+        bpy.ops.import_scene.fbx(filepath=model_path)
+    else:
+        sys.exit("model files must be .glb, .gltf or .fbx")
     root = bpy.data.objects.new("model", None); S.collection.objects.link(root)
     for o in set(bpy.data.objects) - before - {root}:
         if o.parent is None: o.parent = root
     root.scale = [a.get("scale", 1)]*3; keys(root, a)
+
+# Optional PBR texture sets can be assigned to imported/model objects by name prefix.
+for spec in SC.get("pbr_materials", []):
+    material = pbr_from_maps(spec)
+    prefix = spec.get("object_prefix", "")
+    for ob in bpy.data.objects:
+        if ob.type == "MESH" and ob.name.startswith(prefix):
+            ob.data.materials.clear(); ob.data.materials.append(material)
 
 # ---------- particles: drifting golden dust and petals ----------
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.025); base = obj("mote", mote)
