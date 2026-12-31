@@ -1,0 +1,16 @@
+{
+  "mode": "2d", "duration": 8, "fps": 24, "size": [1280, 720], "time": "day", "seed": 7,
+  "camera": [0, 6],
+  "world": {"tree": 18, "pine": 12, "house": 9, "rock": 8, "bush": 14, "flower": 25, "lamp": 3, "bench": 2},
+  "actors": [
+    {"kind": "boy",  "from": -3, "to": 3,  "action": "walk"},
+    {"kind": "dog",  "from": -5, "to": 1,  "action": "walk"},
+    {"kind": "girl", "from": 6,  "action": "wave"},
+    {"kind": "car",  "from": 16, "to": -10},
+    {"kind": "bird", "from": -6, "to": 10}
+  ],
+  "captions": [
+    {"start": 0, "end": 4, "text": "Ravi goes for a morning walk."},
+    {"start": 4, "end": 8, "text": "His friend Meera waves hello!"}
+  ]
+}
