@@ -1,0 +1,11 @@
+{
+  "mode": "2d", "duration": 8, "fps": 24, "size": [720, 1280], "time": "sunset", "seed": 3, "arrows": 14, "temples": [-2.6, 4.6],
+  "camera": [0.6, 1.0],
+  "world": {"tent": 7, "tree": 4},
+  "actors": [
+    {"kind": "chariot", "from": 0, "action": "idle"},
+    {"kind": "warrior", "from": -0.8, "ride": true, "action": "idle"},
+    {"kind": "krishna", "from": 0.4, "ride": true, "action": "talk"}
+  ],
+  "captions": [{"start": 0, "end": 8, "text": "The dawn before the great battle"}]
+}
