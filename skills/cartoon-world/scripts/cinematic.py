@@ -147,6 +147,14 @@ cube((0, 0, .01), (70, 3.2, .03), dirt)
 cube((0, -7, .02), (16, 6.4, .02), water, .001)          # reflecting pond
 for x in (-8.2, 8.2): cube((x, -7, .15), (.4, 6.8, .3), stone)
 for y in (-10.4, -3.6): cube((0, y, .15), (16.8, .4, .3), stone)
+# Narrow waterfall curtains and splash pools flank the main temple approach.
+for side in (-1, 1):
+    wx = side * 9.2
+    cube((wx, 13.5, 2.4), (.34, 5.2, 4.8), water, .02)
+    cube((wx, 13.5, .18), (3.0, 7.0, .26), water, .04)
+    for j in range(12):
+        sphere((wx+RNG.uniform(-.5,.5), RNG.uniform(10.5,16.5), RNG.uniform(.25,3.8)),
+               RNG.uniform(.05,.14), water, (1,1.6,2.4))
 temple(0, 18, 1.4); temple(-17, 26); temple(18, 24)
 for x in (-9, -4, 4, 9): flag(x, 3)
 for _ in range(SC.get("trees", 38)):
@@ -254,6 +262,18 @@ t.links.new(vol.outputs["Volume"], t.nodes["Material Output"].inputs["Volume"]);
 # ---------- drone camera ----------
 def drone(kind, p):
     e = p*p*(3-2*p)
+    if kind == "temple_reveal_orbit":
+        # 0-42%: very wide aerial approach; 42-72%: descend and push in;
+        # 72-100%: smooth orbit around the main entrance.
+        if p < .42:
+            q = (p/.42); q = q*q*(3-2*q)
+            return Vector((-34+22*q, -42+22*q, 31-13*q)), Vector((0, 17, 3.5))
+        if p < .72:
+            q = (p-.42)/.30; q = q*q*(3-2*q)
+            return Vector((-12+7*q, -20+7*q, 18-8*q)), Vector((0, 18, 4.2))
+        q = (p-.72)/.28; q = q*q*(3-2*q)
+        a = math.radians(-150+105*q)
+        return Vector((15*math.cos(a), 18+15*math.sin(a), 7.5-1.0*q)), Vector((0, 18, 4.0))
     if kind == "orbit":
         a = math.radians(-125 + 70*e); return Vector((21*math.cos(a), 21*math.sin(a), 6.5)), Vector((0,2,2.8))
     if kind == "reveal":
