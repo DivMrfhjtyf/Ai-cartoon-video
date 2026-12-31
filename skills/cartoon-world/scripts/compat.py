@@ -71,7 +71,7 @@ def occlude(SC):
         for bsdf in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
             if bsdf.inputs["Metallic"].default_value >= 1: continue     # keep gold and mirrors clean
             base = bsdf.inputs["Base Color"]
-            ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8
+            ao = nt.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 1
             ao.inputs["Distance"].default_value = SC.get("ao_distance", .8)
             fac = nt.nodes.new("ShaderNodeMapRange")
             fac.inputs["To Min"].default_value = 1 - strength
