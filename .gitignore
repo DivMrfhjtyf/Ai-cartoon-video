@@ -1,3 +1,8 @@
 __pycache__/
 *.mp4
 *.png
+
+# Local-only 3D asset payloads; retain empty directory placeholders.
+skills/cartoon-world/asset_library/assets/**
+!skills/cartoon-world/asset_library/assets/**/
+!skills/cartoon-world/asset_library/assets/**/.gitkeep
