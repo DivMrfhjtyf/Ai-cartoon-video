@@ -63,8 +63,10 @@ def obj(name, m, loc=(0,0,0), scale=(1,1,1), rot=(0,0,0), smooth=True):
 def sphere(loc, r, m, scale=(1,1,1)):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=r, segments=32, ring_count=16); return obj("s", m, loc, scale)
 def cyl(loc, r, h, m, r2=None, rot=(0,0,0)):
+    # Keep the primitive's requested location: the previous version reset every
+    # cylinder to the origin, which broke trees, temple columns, flags and limbs.
     bpy.ops.mesh.primitive_cone_add(vertices=24, radius1=r, radius2=r if r2 is None else r2, depth=h)
-    o = obj("c", m, rot=rot, smooth=False); return o
+    o = obj("c", m, loc=loc, rot=rot, smooth=False); return o
 def cube(loc, size, m, bevel=.05):
     bpy.ops.mesh.primitive_cube_add(size=1); o = obj("b", m, loc, size, smooth=False)
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
@@ -205,8 +207,19 @@ def drone(kind, p):
         return Vector((-14+22*e, -20+9*e, 11-3*e)), Vector((0, 8, 1.5))
     if kind == "follow":
         return Vector((-7+11*e, -9, 3)), Vector((-3+7*e, 0, 1.4))
-    sys.exit("drone must be orbit, reveal, flyover or follow")
+    if kind == "push_in":
+        return Vector((0, -20+9*e, 7-1.5*e)), Vector((0, 2, 2))
+    if kind == "pull_out":
+        return Vector((0, -11-13*e, 3+8*e)), Vector((0, 2, 2))
+    if kind == "crane":
+        return Vector((-11+8*e, -14+4*e, 3+12*e)), Vector((0, 5, 2))
+    if kind == "tracking":
+        return Vector((-12+18*e, -12, 4.5)), Vector((-4+8*e, 0, 1.6))
+    sys.exit("drone must be orbit, reveal, flyover, follow, push_in, pull_out, crane or tracking")
 cam = bpy.data.cameras.new("cam"); cam.lens = SC.get("lens", 30)
+if SC.get("dof", False):
+    cam.dof.use_dof = True
+    cam.dof.aperture_fstop = SC.get("f_stop", 2.8)
 co = bpy.data.objects.new("cam", cam); S.collection.objects.link(co); S.camera = co
 for f in range(1, N+1):
     pos, look = drone(SC.get("drone", "orbit"), (f-1)/max(1, N-1))
@@ -222,8 +235,15 @@ S.cycles.samples = 24 if args.preview else SC.get("samples", 96)
 try:
     import _cycles; S.cycles.use_denoising = bool(_cycles.with_openimagedenoise)
 except (ImportError, AttributeError): S.cycles.use_denoising = False
-S.cycles.volume_step_rate = 4
-S.render.use_motion_blur = SC.get("motion_blur", True); S.render.motion_blur_shutter = .5
+S.cycles.volume_step_rate = SC.get("volume_step_rate", 4)
+# Cycles path tracing supplies physically based indirect light and reflections.
+# Enable useful diagnostic/compositing passes as well.
+try:
+    S.view_layers[0].use_pass_ambient_occlusion = SC.get("ao_pass", True)
+    S.view_layers[0].use_pass_normal = SC.get("normal_pass", True)
+except AttributeError:
+    pass
+S.render.use_motion_blur = SC.get("motion_blur", True); S.render.motion_blur_shutter = SC.get("motion_blur_shutter", .5)
 S.render.fps = FPS; S.frame_start, S.frame_end = 1, N
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
@@ -241,6 +261,7 @@ for name in (("Standard",) if aces else (SC.get("view"), "AgX", "Filmic")):
         if name: S.view_settings.view_transform = name; break
     except TypeError: pass
 S.view_settings.exposure = SC.get("exposure", 0)
+S.view_settings.gamma = SC.get("gamma", 1.0)
 
 S.use_nodes = True; nt = S.node_tree; nt.nodes.clear()
 rl = nt.nodes.new("CompositorNodeRLayers")
