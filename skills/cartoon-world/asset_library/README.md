@@ -59,3 +59,22 @@ for asset in library.search("biker", category="human", tags=["rigged"]):
 ```
 
 The API is Blender-independent and uses only the Python standard library.
+
+
+## Procedural Python demos
+
+Two interactive procedural 3D demos are included under `procedural/`:
+
+- `procedural/human-body-mode.py` — shader-based human character demonstration with procedural body/face details and interactive motion/gesture controls.
+- `procedural/open-world.py` — shader-based procedural city environment with moving traffic and five drone-camera paths (orbit, street, rise, top and chase).
+
+These are standalone **Kivy + GLSL demos** originally designed for Pydroid 3, not Blender `.blend` scenes or rigged GLB character assets. They are stored as reusable source examples. They require Kivy and a compatible OpenGL ES / OpenGL graphics environment; they are not automatically consumed by the Blender cinematic renderer.
+
+Run on a supported Python/Kivy environment:
+
+```bash
+pip install kivy
+python skills/cartoon-world/asset_library/procedural/human-body-mode.py
+python skills/cartoon-world/asset_library/procedural/open-world.py
+```
+
