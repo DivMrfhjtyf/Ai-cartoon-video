@@ -25,7 +25,7 @@ def mat(name, c1, c2=None, rough=.6, metal=0, scale=6, bump=.0, sss=0):
     if sss:
         b.inputs["Subsurface Weight"].default_value = sss
         b.inputs["Subsurface Scale"].default_value = .06
-    if c2 or bump:
+    if c2 or bump or rough >= 0:
         tc = nt.nodes.new("ShaderNodeNewGeometry")
         noise = nt.nodes.new("ShaderNodeTexNoise")
         noise.inputs["Scale"].default_value = scale; noise.inputs["Detail"].default_value = 8
