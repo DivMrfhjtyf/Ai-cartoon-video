@@ -34,7 +34,13 @@ Add a drawing function in `scripts/render2d.py`, add the same name in `build()` 
 Read `STYLE.md`. Actors: warrior, krishna, chariot, sprite (transparent PNG: image, height as a fraction of the frame). World: temple, tent. Top level `arrows`: number of flying arrows; `temples`: x positions of background temples. `ride: true` puts a hero in the chariot (keep x within 1 of it). Example: `examples/mythology.json`.
 
 ## Cinematic 3D with drone shots (Blender)
-For detailed scenes use `blender -b -P SKILL_DIR/scripts/cinematic.py -- scene.json -o out.mp4`. Needs Blender 4.5 LTS or a compatible newer release and FFmpeg. Blender provides `bpy` and `mathutils`; do not pip-install `bpy`. Always check a still first: add `--still 2 --preview -o still.png`. Full renders may be slow, especially with Cycles, volumetrics and high samples.
+For detailed scenes use `blender -b -P SKILL_DIR/scripts/cinematic.py -- scene.json -o out.mp4`. Needs Blender 4.5 LTS or a compatible newer release and FFmpeg. Without the Blender app, on Python 3.11 you can `pip install "bpy==4.5.*"` and run `python SKILL_DIR/scripts/cinematic.py -- scene.json -o out.mp4`. Always check a still first: add `--still 2 --preview -o still.png`. Full renders may be slow, especially with Cycles, volumetrics and high samples.
+
+Characters are jointed figures: they walk when `from` and `to` differ (timed by `start`, `end`), breathe and blink, and take `action` or `actions: [{start, end, action}]` with idle, wave, talk, point, namaste or cheer. Also `face` (degrees), `skin`, `scale`, `crown`.
+
+Drone shorts: `shots: [{drone, duration, lens, look}]` cuts between moves (see `examples/drone_short.json`). Extra moves: top_down, dive, spiral, fpv, and waypoints with `path: [[x,y,z],...]`. Polish keys: sway, ao_strength, ao_distance, bloom, sun_energy, sun_softness, hdri_rotation, hdri_strength.
+
+Options: `--scale 25 --samples 16` for quick tests, `--frames-dir DIR` to resume a stopped render, `--save-blend scene.blend` to edit in Blender. HDRI and PBR downloads: `python SKILL_DIR/scripts/fetch_assets.py hdri <id>` or `texture <id> --replace stone` (needs internet).
 
 Keys: duration, fps (default 30), size, seed, drone (orbit, reveal, flyover, follow, push_in, pull_out, crane, tracking), lens, samples, fog, particles, trees, exposure, gamma, motion_blur, motion_blur_shutter, ao_pass, normal_pass, hdri (.hdr/.exr file), audio, view, dof, characters [{from:[x,y], to:[x,y], color:[0-1 rgb]}], models [{file: .glb/.gltf/.fbx, from, to, scale}], pbr_materials [{name, object_prefix, base_color_map, roughness_map, metallic_map, normal_map, normal_strength}], tonemap. Paths are relative to the scene file. Examples: `examples/cinematic.json` and vertical 9:16 `examples/cinematic_short.json`.
 

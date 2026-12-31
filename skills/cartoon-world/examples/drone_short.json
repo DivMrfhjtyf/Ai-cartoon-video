@@ -1,0 +1,25 @@
+{
+  "duration": 12,
+  "fps": 30,
+  "size": [1080, 1920],
+  "seed": 12,
+  "samples": 96,
+  "fog": 0.004,
+  "particles": 160,
+  "trees": 32,
+  "sway": 0.05,
+  "ao_strength": 0.4,
+  "bloom": 0.4,
+  "shots": [
+    {"drone": "dive", "duration": 4, "lens": 28},
+    {"drone": "waypoints", "duration": 4, "lens": 45, "look": [0, 0.3, 1.5],
+     "path": [[-7, -9, 2.2], [-3, -10, 2.0], [1, -9, 2.4], [4, -8, 3.0]]},
+    {"drone": "spiral", "duration": 4, "lens": 32}
+  ],
+  "characters": [
+    {"from": [-4, 0], "to": [-0.7, 0], "color": [0.72, 0.12, 0.04], "end": 6,
+     "actions": [{"start": 6, "end": 8.5, "action": "wave"}, {"start": 8.5, "end": 12, "action": "namaste"}]},
+    {"from": [4, 0], "to": [0.7, 0], "color": [0.04, 0.16, 0.62], "end": 6,
+     "actions": [{"start": 6, "end": 9, "action": "talk"}, {"start": 9, "end": 12, "action": "cheer"}]}
+  ]
+}

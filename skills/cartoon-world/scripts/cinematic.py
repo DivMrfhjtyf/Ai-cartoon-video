@@ -1,16 +1,22 @@
 """Cinematic 3D renderer for Blender 4.x (Cycles).
-blender -b -P cinematic.py -- scene.json -o out.mp4 [--still SEC] [--preview]"""
+blender -b -P cinematic.py -- scene.json -o out.mp4 [--still SEC] [--preview]
+  [--samples N] [--scale PERCENT] [--frames-dir DIR (resume a stopped render)] [--save-blend FILE]"""
 import bpy, argparse, json, math, os, random, shutil, subprocess, sys, tempfile
 from mathutils import Vector
 
 ap = argparse.ArgumentParser()
 ap.add_argument("scene"); ap.add_argument("-o", "--out", default="cinematic.mp4")
 ap.add_argument("--still", type=float); ap.add_argument("--preview", action="store_true")
+ap.add_argument("--samples", type=int); ap.add_argument("--scale", type=int)
+ap.add_argument("--frames-dir"); ap.add_argument("--save-blend")
 args = ap.parse_args(sys.argv[sys.argv.index("--")+1:])
 with open(args.scene, encoding="utf-8") as f: SC = json.load(f)
 BASE = os.path.dirname(os.path.abspath(args.scene))
 FPS, DUR = SC.get("fps", 30), SC["duration"]
 N = int(FPS*DUR); RNG = random.Random(SC.get("seed", 1))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+import camera, characters, compat
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
@@ -68,7 +74,15 @@ def pbr_from_maps(spec):
         img.colorspace_settings.name = colorspace
         node = nt.nodes.new("ShaderNodeTexImage"); node.image = img
         node.label = key
+        if spec.get("replace"):             # world-space box mapping for built-in geometry
+            node.projection = "BOX"; node.projection_blend = .2
+            nt.links.new(mapping.outputs["Vector"], node.inputs["Vector"])
         return node
+    if spec.get("replace"):
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        mapping = nt.nodes.new("ShaderNodeMapping")
+        mapping.inputs["Scale"].default_value = [spec.get("texture_scale", .5)]*3
+        nt.links.new(geo.outputs["Position"], mapping.inputs["Vector"])
     base = image_node("base_color_map", "sRGB")
     rough_map = image_node("roughness_map", "Non-Color")
     metal_map = image_node("metallic_map", "Non-Color")
@@ -89,7 +103,7 @@ stone = mat("stone", (.42,.25,.14), (.6,.42,.26), .75, scale=4, bump=.5)
 bark  = mat("bark", (.07,.035,.015), (.17,.09,.04), .9, scale=12, bump=1)
 leaf  = mat("leaf", (.035,.15,.02), (.14,.27,.04), .55, scale=4, bump=.7, sss=.15)
 gold  = mat("gold", (1,.62,.13), rough=.22, metal=1)
-water = mat("water", (.015,.06,.08), rough=.04, metal=.7, scale=5, bump=.08)
+water = mat("water", (.3,.42,.46), rough=.025, metal=1, scale=2.5, bump=.035)
 cloth = mat("cloth", (.5,.02,.02), rough=.7, scale=90, bump=.3)
 mote  = mat("mote", (1,.7,.25), rough=.3, metal=1)
 
@@ -112,6 +126,28 @@ def cube(loc, size, m, bevel=.05):
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
     mod = o.modifiers.new("bevel", "BEVEL"); mod.width = bevel; mod.segments = 3
     return o
+
+def blockwork(m, c1, c2, mortar, scale=1.6):
+    """Procedural stone courses: Brick Texture for colour and recessed mortar joints."""
+    nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ"); nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    add = nt.nodes.new("ShaderNodeMath"); add.operation = "ADD"
+    nt.links.new(sep.outputs["X"], add.inputs[0]); nt.links.new(sep.outputs["Y"], add.inputs[1])
+    vec = nt.nodes.new("ShaderNodeCombineXYZ")
+    nt.links.new(add.outputs[0], vec.inputs["X"]); nt.links.new(sep.outputs["Z"], vec.inputs["Y"])
+    brick = nt.nodes.new("ShaderNodeTexBrick")
+    for key, v in (("Color1", (*c1, 1)), ("Color2", (*c2, 1)), ("Mortar", (*mortar, 1)),
+                   ("Scale", scale), ("Mortar Size", .015), ("Row Height", .3), ("Brick Width", .7)):
+        brick.inputs[key].default_value = v
+    nt.links.new(vec.outputs[0], brick.inputs["Vector"])
+    nt.links.new(brick.outputs["Color"], b.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .7
+    bp.inputs["Distance"].default_value = .08; bp.invert = True
+    nt.links.new(brick.outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+
+blockwork(stone, (.45,.27,.15), (.62,.44,.27), (.16,.1,.06))
 
 # ---------- world ----------
 def tree(x, y, s):
@@ -158,43 +194,9 @@ for _ in range(120):
     if abs(y) < 2 or (abs(x) < 9 and -11 < y < -3): continue
     sphere((x, y, .05), RNG.uniform(.08, .3), stone if RNG.random() < .3 else leaf, (1.2, 1, .6))
 
-# ---------- characters: placeholder figures, or your own .glb models ----------
-def figure(color):
-    skin = mat("skin", (.62,.3,.17), rough=.45, sss=.5)
-    dress = mat("dress", color, rough=.65, scale=80, bump=.25)
-    hair = mat("hair", (.012,.008,.008), rough=.35)
-    root = bpy.data.objects.new("figure", None); S.collection.objects.link(root)
-    parts = [cyl((-.15,0,.45), .1, .9, skin), cyl((.15,0,.45), .1, .9, skin),
-             cyl((0,0,.8), .42, .8, dress, .24), cyl((0,0,1.42), .24, .55, skin, .34),
-             cyl((0,0,1.2), .28, .12, gold), sphere((0,.05,2.08), .3, hair),
-             sphere((0,-.04,2.02), .27, skin, (1,1,1.1)), cyl((0,0,2.45), .2, .35, gold, .03),
-             sphere((-.1,-.29,2.06), .033, hair), sphere((.1,-.29,2.06), .033, hair)]
-    for s in (-1, 1):
-        arm = cyl((s*.43,0,1.33), .075, .72, skin, rot=(0, -s*.28, 0))
-        hand = sphere((s*.53,0,.97), .085, skin)
-        parts += [arm, hand]; root["arm%d" % (s > 0)] = [arm.name, hand.name]
-    for p in parts: p.parent = root
-    return root
-
-def keys(o, a):
-    x0, y0 = a.get("from", [0, 0]); x1, y1 = a.get("to", [x0, y0])
-    walking = (x0, y0) != (x1, y1)
-    for f in range(1, N+1):
-        p = (f-1)/max(1, N-1)
-        o.location = (x0+(x1-x0)*p, y0+(y1-y0)*p, abs(math.sin(f/FPS*7))*.07 if walking else 0)
-        o.keyframe_insert("location", frame=f)
-        if walking and "arm0" in o:          # swing legs and arms
-            sw = math.sin(f/FPS*7)
-            limbs = [(c, i) for i, c in enumerate(sorted((c for c in o.children if c.location.z < .5), key=lambda c: c.name))]
-            for c, i in limbs:
-                c.rotation_euler.x = sw*.45*(1 if i % 2 else -1); c.keyframe_insert("rotation_euler", frame=f)
-            for side in (0, 1):
-                for name in o["arm%d" % side]:
-                    part = bpy.data.objects[name]
-                    part.location.y = sw*.2*(1 if side else -1); part.keyframe_insert("location", frame=f)
-
-for a in SC.get("characters", []):
-    keys(figure(tuple(a.get("color", (.05,.12,.55)))), a)
+# ---------- characters: jointed figures, or your own .glb models ----------
+for i, a in enumerate(SC.get("characters", [])):
+    characters.animate(characters.build(a, i, mat, gold), a, N, FPS)
 for a in SC.get("models", []):
     before = set(bpy.data.objects)
     model_path = os.path.join(BASE, a["file"])
@@ -208,15 +210,22 @@ for a in SC.get("models", []):
     root = bpy.data.objects.new("model", None); S.collection.objects.link(root)
     for o in set(bpy.data.objects) - before - {root}:
         if o.parent is None: o.parent = root
-    root.scale = [a.get("scale", 1)]*3; keys(root, a)
+    root.scale = [a.get("scale", 1)]*3; characters.move(root, a, N, FPS)
 
 # Optional PBR texture sets can be assigned to imported/model objects by name prefix.
 for spec in SC.get("pbr_materials", []):
     material = pbr_from_maps(spec)
-    prefix = spec.get("object_prefix", "")
+    target, prefix = spec.get("replace"), spec.get("object_prefix")
+    if not target and not prefix: sys.exit("pbr_materials needs 'replace' or 'object_prefix'")
     for ob in bpy.data.objects:
-        if ob.type == "MESH" and ob.name.startswith(prefix):
+        if ob.type != "MESH": continue
+        if target:
+            for slot in ob.material_slots:
+                if slot.material and slot.material.name == target: slot.material = material
+        elif ob.name.startswith(prefix):
             ob.data.materials.clear(); ob.data.materials.append(material)
+
+compat.occlude(SC)
 
 # ---------- particles: drifting golden dust and petals ----------
 bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=1, radius=.025); base = obj("mote", mote)
@@ -233,13 +242,19 @@ w = bpy.data.worlds.new("w"); S.world = w; w.use_nodes = True
 nt = w.node_tree; bg = nt.nodes["Background"]
 if SC.get("hdri"):
     env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(os.path.join(BASE, SC["hdri"]))
+    tc = nt.nodes.new("ShaderNodeTexCoord"); rot = nt.nodes.new("ShaderNodeMapping")
+    rot.inputs["Rotation"].default_value.z = math.radians(SC.get("hdri_rotation", 0))
+    nt.links.new(tc.outputs["Generated"], rot.inputs["Vector"])
+    nt.links.new(rot.outputs["Vector"], env.inputs["Vector"])
     nt.links.new(env.outputs["Color"], bg.inputs["Color"])
+    bg.inputs["Strength"].default_value = SC.get("hdri_strength", 1.0)
 else:
-    sky = nt.nodes.new("ShaderNodeTexSky"); sky.sky_type = "NISHITA"; sky.sun_disc = False
+    sky = nt.nodes.new("ShaderNodeTexSky"); compat.sky(sky); sky.sun_disc = False
     sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(-50)
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = .18
-sun = bpy.data.lights.new("sun", "SUN"); sun.energy = 4.5; sun.color = (1,.58,.28); sun.angle = math.radians(3)
+sun = bpy.data.lights.new("sun", "SUN"); sun.energy = SC.get("sun_energy", 4.5); sun.color = (1,.58,.28)
+sun.angle = math.radians(SC.get("sun_softness", 3))          # larger angle = softer shadows
 so = bpy.data.objects.new("sun", sun); S.collection.objects.link(so); so.rotation_euler = (math.radians(72), 0, math.radians(-50))
 
 bpy.ops.mesh.primitive_cube_add(size=1); fog = bpy.context.object
@@ -251,54 +266,29 @@ vol.inputs["Density"].default_value = SC.get("fog", .006); vol.inputs["Anisotrop
 vol.inputs["Color"].default_value = (1,.82,.62,1)
 t.links.new(vol.outputs["Volume"], t.nodes["Material Output"].inputs["Volume"]); fog.data.materials.append(fm)
 
-# ---------- drone camera ----------
-def drone(kind, p):
-    e = p*p*(3-2*p)
-    if kind == "orbit":
-        a = math.radians(-125 + 70*e); return Vector((21*math.cos(a), 21*math.sin(a), 6.5)), Vector((0,2,2.8))
-    if kind == "reveal":
-        return Vector((0, -8-16*e, 1.6+10*e)), Vector((0, 1+9*e, 1.6+1.5*e))
-    if kind == "flyover":
-        return Vector((-14+22*e, -20+9*e, 11-3*e)), Vector((0, 8, 1.5))
-    if kind == "follow":
-        return Vector((-7+11*e, -9, 3)), Vector((-3+7*e, 0, 1.4))
-    if kind == "push_in":
-        return Vector((0, -20+9*e, 7-1.5*e)), Vector((0, 2, 2))
-    if kind == "pull_out":
-        return Vector((0, -11-13*e, 3+8*e)), Vector((0, 2, 2))
-    if kind == "crane":
-        return Vector((-11+8*e, -14+4*e, 3+12*e)), Vector((0, 5, 2))
-    if kind == "tracking":
-        return Vector((-12+18*e, -12, 4.5)), Vector((-4+8*e, 0, 1.6))
-    sys.exit("drone must be orbit, reveal, flyover, follow, push_in, pull_out, crane or tracking")
-cam = bpy.data.cameras.new("cam"); cam.lens = SC.get("lens", 30)
-if SC.get("dof", False):
-    cam.dof.use_dof = True
-    cam.dof.aperture_fstop = SC.get("f_stop", 2.8)
-co = bpy.data.objects.new("cam", cam); S.collection.objects.link(co); S.camera = co
-for f in range(1, N+1):
-    pos, look = drone(SC.get("drone", "orbit"), (f-1)/max(1, N-1))
-    co.location = pos; co.rotation_euler = (look-pos).to_track_quat("-Z", "Y").to_euler()
-    co.keyframe_insert("location", frame=f); co.keyframe_insert("rotation_euler", frame=f)
+# ---------- drone camera: one move or a list of shots ----------
+camera.build(SC, S, N, FPS, DUR)
 
 # ---------- render, motion blur, tone mapping, bloom, grade ----------
 W, H = SC.get("size", [1920, 1080])
 S.render.engine = "CYCLES"; S.render.resolution_x, S.render.resolution_y = W, H
-S.render.resolution_percentage = 40 if args.preview else 100
-S.cycles.samples = 24 if args.preview else SC.get("samples", 96)
+S.render.resolution_percentage = args.scale or (40 if args.preview else 100)
+S.cycles.samples = args.samples or (24 if args.preview else SC.get("samples", 96))
 # some Linux builds ship without the denoiser
 try:
     import _cycles; S.cycles.use_denoising = bool(_cycles.with_openimagedenoise)
 except (ImportError, AttributeError): S.cycles.use_denoising = False
 S.cycles.volume_step_rate = SC.get("volume_step_rate", 4)
+w.light_settings.distance = SC.get("ao_distance", .8)
 # Cycles path tracing supplies physically based indirect light and reflections.
-# Enable useful diagnostic/compositing passes as well.
+# Diagnostic passes for anyone who opens the saved .blend.
 try:
     S.view_layers[0].use_pass_ambient_occlusion = SC.get("ao_pass", True)
     S.view_layers[0].use_pass_normal = SC.get("normal_pass", True)
 except AttributeError:
     pass
 S.render.use_motion_blur = SC.get("motion_blur", True); S.render.motion_blur_shutter = SC.get("motion_blur_shutter", .5)
+S.render.motion_blur_position = "START"      # no smear across hard cuts between shots
 S.render.fps = FPS; S.frame_start, S.frame_end = 1, N
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
@@ -318,37 +308,24 @@ for name in (("Standard",) if aces else (SC.get("view"), "AgX", "Filmic")):
 S.view_settings.exposure = SC.get("exposure", 0)
 S.view_settings.gamma = SC.get("gamma", 1.0)
 
-S.use_nodes = True; nt = S.node_tree; nt.nodes.clear()
-rl = nt.nodes.new("CompositorNodeRLayers")
-glare = nt.nodes.new("CompositorNodeGlare"); glare.glare_type = "FOG_GLOW"; glare.threshold = 1.2; glare.mix = -.6
-grade = nt.nodes.new("CompositorNodeColorBalance")
-grade.lift, grade.gamma, grade.gain = (.98,.99,1.03), (1.02,1,.98), (1.08,1.02,.94)
-out = nt.nodes.new("CompositorNodeComposite")
-nt.links.new(rl.outputs["Image"], glare.inputs["Image"])
-nt.links.new(glare.outputs["Image"], grade.inputs["Image"])
-def mix(op, a, b):
-    n = nt.nodes.new("CompositorNodeMixRGB"); n.blend_type = op
-    for sock, v in ((n.inputs[1], a), (n.inputs[2], b)):
-        if isinstance(v, float): sock.default_value = (v, v, v, 1)
-        else: nt.links.new(v, sock)
-    return n.outputs["Image"]
-col = grade.outputs["Image"]
-if aces:                                     # ACES filmic curve (Narkowicz fit)
-    x = mix("MULTIPLY", col, .8)
-    top = mix("MULTIPLY", x, mix("ADD", mix("MULTIPLY", x, 2.51), .03))
-    bottom = mix("ADD", mix("MULTIPLY", x, mix("ADD", mix("MULTIPLY", x, 2.43), .59)), .14)
-    col = mix("DIVIDE", top, bottom)
-nt.links.new(col, out.inputs["Image"])
+compat.composite(S, SC, aces)
 
 S.render.image_settings.file_format = "PNG"
+if args.save_blend:
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(args.save_blend))
 if args.still is not None:
     S.frame_set(max(1, min(N, int(args.still*FPS)+1)))
     S.render.filepath = os.path.abspath(args.out); bpy.ops.render.render(write_still=True)
 else:
     if not shutil.which("ffmpeg"): sys.exit("ffmpeg not found")
     with tempfile.TemporaryDirectory() as tmp:
-        S.render.filepath = os.path.join(tmp, "f"); bpy.ops.render.render(animation=True)
-        cmd = ["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",os.path.join(tmp,"f%04d.png")]
+        d = os.path.abspath(args.frames_dir) if args.frames_dir else tmp
+        os.makedirs(d, exist_ok=True)
+        S.render.filepath = os.path.join(d, "f")
+        S.render.use_overwrite = not args.frames_dir     # keep finished frames when resuming
+        bpy.ops.render.render(animation=True)
+        cmd = ["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",os.path.join(d,"f%04d.png")]
         if SC.get("audio"): cmd += ["-i", os.path.join(BASE, SC["audio"]), "-af", "apad", "-c:a", "aac"]
-        cmd += ["-t",str(DUR),"-c:v","libx264","-pix_fmt","yuv420p","-crf","18",os.path.abspath(args.out)]
+        cmd += ["-t",str(DUR),"-vf","scale=trunc(iw/2)*2:trunc(ih/2)*2",
+                "-c:v","libx264","-pix_fmt","yuv420p","-crf","18",os.path.abspath(args.out)]
         subprocess.run(cmd, check=True)
