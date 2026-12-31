@@ -1,0 +1,21 @@
+{
+  "duration": 10,
+  "fps": 40,
+  "size": [3840, 2160],
+  "seed": 42,
+  "drone": "temple_reveal_orbit",
+  "lens": 30,
+  "samples": 96,
+  "fog": 0.006,
+  "particles": 320,
+  "trees": 95,
+  "motion_blur": true,
+  "motion_blur_shutter": 0.45,
+  "ao_pass": true,
+  "normal_pass": true,
+  "tonemap": "aces",
+  "exposure": 0,
+  "dof": true,
+  "f_stop": 5.6,
+  "characters": []
+}
