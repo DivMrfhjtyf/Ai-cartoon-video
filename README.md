@@ -27,11 +27,13 @@ Needs Python 3.9+ and ffmpeg.
 ## Limits
 The 3D style is simple low-poly (no GPU needed). There is no automatic voice; pass your own with `--audio`.
 
-## Cinematic 3D (drone shots)
-Install Blender 4.x, then:
+## Cinematic 3D (drone shots and realistic materials)
+Install Blender 4.5 LTS (or a compatible newer version) and FFmpeg. Blender supplies the Python modules used by the cinematic renderer; do not try to pip-install `bpy`.
 
     cd skills/cartoon-world
-    blender -b -P scripts/cinematic.py -- examples/cinematic.json --still 3 --preview -o still.png
-    blender -b -P scripts/cinematic.py -- examples/cinematic.json -o cinematic.mp4
+    blender -b -P scripts/cinematic.py -- examples/cinematic_short.json --still 2 --preview -o still.png
+    blender -b -P scripts/cinematic.py -- examples/cinematic_short.json -o cinematic_short.mp4
 
-Includes procedural PBR materials, bump mapping, subsurface skin, golden-hour sky or HDRI, soft shadows, reflections, volumetric haze, particles, motion blur, bloom, colour grading and ACES-style tone mapping at 30 fps. A supported graphics card is used automatically.
+The vertical example renders at 720x1280 and 30 FPS. The renderer supports procedural PBR materials, optional Base Color/Roughness/Metallic/Normal maps, subsurface skin, golden-hour sun or HDRI, soft shadows, Cycles reflections, volumetric haze, particles, motion blur, bloom, colour grading, ACES-style tone mapping and eased drone camera moves (orbit, reveal, flyover, follow, push_in, pull_out, crane, tracking). It imports GLB/GLTF and FBX models.
+
+See [CINEMATIC_TOOLCHAIN.md](skills/cartoon-world/CINEMATIC_TOOLCHAIN.md) for recommended tools, asset libraries, PBR map setup, and render-quality advice. A supported graphics card is used automatically; CPU rendering is also possible.
