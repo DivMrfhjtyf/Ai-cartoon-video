@@ -1,0 +1,22 @@
+{
+  "duration": 8,
+  "fps": 30,
+  "size": [720, 1280],
+  "seed": 12,
+  "drone": "crane",
+  "lens": 35,
+  "samples": 96,
+  "fog": 0.004,
+  "particles": 160,
+  "trees": 32,
+  "motion_blur": true,
+  "motion_blur_shutter": 0.45,
+  "ao_pass": true,
+  "normal_pass": true,
+  "tonemap": "aces",
+  "exposure": 0,
+  "characters": [
+    {"from": [-2.2, 0], "to": [-0.5, 0], "color": [0.72, 0.12, 0.04]},
+    {"from": [2.2, 1], "to": [0.7, 1], "color": [0.04, 0.16, 0.62]}
+  ]
+}
