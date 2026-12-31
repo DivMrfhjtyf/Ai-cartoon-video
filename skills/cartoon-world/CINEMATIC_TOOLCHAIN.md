@@ -99,3 +99,22 @@ The example is 720x1280 (9:16), 30 FPS. Preview first, then render full quality.
 - A 30 FPS setting controls output frame rate; it does not guarantee real-time rendering or smooth motion if the animation is poorly keyed.
 - A GPU is optional. Blender can render on CPU, but complex Cycles scenes may be slow.
 - The script creates a fixed environment layout. For a custom location, build or import a Blender scene and extend the scene-building functions.
+
+## Grass, rocks and temple detail
+
+`scripts/nature.py` builds grass blades and noise-displaced rocks and instances them. Tune with `"grass"` (tufts, default 14000) and `"rocks"` (default 320) in the scene JSON; use 0 to switch off. `scripts/temple.py` builds the carved temples.
+
+## Realistic human characters
+
+The built-in figures are stylised. For realistic faces use a human character model:
+
+1. In Blender 4.2+ install the free [MPFB add-on](https://extensions.blender.org/add-ons/mpfb/) (MakeHuman).
+2. Create a human, add a rig first, then skin, eyes, hair and clothes.
+3. Add a walk or talk animation (retargeted motion capture, or export to Mixamo and back).
+4. Export as GLB and list it in the scene:
+
+```json
+{"models": [{"file": "assets/hero.glb", "from": [-4, 0], "to": [-0.7, 0], "scale": 1.0, "turn": 0, "loop": true}]}
+```
+
+The model's own animation loops while it travels. Change `turn` (degrees) if it faces the wrong way. Remove the matching entry from `characters`.

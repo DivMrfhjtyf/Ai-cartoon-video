@@ -86,10 +86,12 @@ def route(a, f, N, FPS):
     return (x0+(x1-x0)*e, y0+(y1-y0)*e), length*e, gait, heading
 
 def move(o, a, N, FPS):
-    """Plain translation, for imported models."""
+    """Position and heading for imported models (use "turn" if one faces the wrong way)."""
     for f in range(1, N+1):
-        (x, y), _, _, _ = route(a, f, N, FPS)
+        (x, y), _, _, heading = route(a, f, N, FPS)
         o.location = (x, y, 0); o.keyframe_insert("location", frame=f)
+        o.rotation_euler.z = heading + math.radians(a.get("turn", 0))
+        o.keyframe_insert("rotation_euler", frame=f)
 
 def current(a, t):
     for c in a.get("actions", []):

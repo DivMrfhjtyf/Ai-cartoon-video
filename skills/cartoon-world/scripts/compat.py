@@ -66,7 +66,7 @@ def occlude(SC):
     strength = SC.get("ao_strength", .4)
     if not strength: return
     for m in bpy.data.materials:
-        if not m.use_nodes: continue
+        if not m.use_nodes or m.name.startswith("blade"): continue   # grass is self-shading
         nt = m.node_tree
         for bsdf in [n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"]:
             if bsdf.inputs["Metallic"].default_value >= 1: continue     # keep gold and mirrors clean

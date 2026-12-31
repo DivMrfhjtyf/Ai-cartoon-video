@@ -16,7 +16,7 @@ FPS, DUR = SC.get("fps", 30), SC["duration"]
 N = int(FPS*DUR); RNG = random.Random(SC.get("seed", 1))
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 sys.dont_write_bytecode = True
-import camera, characters, compat
+import camera, characters, compat, nature, temple as temples
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = bpy.context.scene
@@ -157,15 +157,6 @@ def tree(x, y, s):
         d = o.modifiers.new("d", "DISPLACE"); t = bpy.data.textures.new("n", "CLOUDS"); t.noise_scale = .25
         d.texture = t; d.strength = .3*s
 
-def temple(x, y, s=1):
-    for i, w in enumerate((6, 4.8, 3.7, 2.7, 1.8)):
-        z = i*1.3*s
-        cube((x, y, z+.55*s), (w*s, w*s*.7, 1.1*s), stone)
-        cube((x, y, z+1.2*s), (w*s*1.12, w*s*.8, .2*s), stone)
-        for k in range(-2, 3):
-            cube((x+k*w*s*.19, y-w*s*.355, z+.5*s), (w*s*.07, .06, .7*s), bark)
-    sphere((x, y, 7.1*s), .7*s, gold, (1,1,.8)); cyl((x, y, 8*s), .09*s, 1.2*s, gold, 0)
-
 def flag(x, y):
     cyl((x, y, 2), .05, 4, bark); bpy.ops.mesh.primitive_grid_add(x_subdivisions=16, y_subdivisions=8, size=1)
     o = obj("flag", cloth, (x+.55, y, 3.6), (1.1, .6, 1), (math.radians(90), 0, 0))
@@ -183,16 +174,40 @@ cube((0, 0, .01), (70, 3.2, .03), dirt)
 cube((0, -7, .02), (16, 6.4, .02), water, .001)          # reflecting pond
 for x in (-8.2, 8.2): cube((x, -7, .15), (.4, 6.8, .3), stone)
 for y in (-10.4, -3.6): cube((0, y, .15), (16.8, .4, .3), stone)
-temple(0, 18, 1.4); temple(-17, 26); temple(18, 24)
+def weathered(m):
+    """Darker damp patches and fine pitting on top of the block courses."""
+    nt = m.node_tree; b = nt.nodes["Principled BSDF"]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    def noise(scale):
+        n = nt.nodes.new("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale
+        n.inputs["Detail"].default_value = 9; nt.links.new(geo.outputs["Position"], n.inputs["Vector"]); return n
+    stain = nt.nodes.new("ShaderNodeMapRange")
+    for k, v in (("From Min", .42), ("From Max", .66), ("To Min", .55), ("To Max", 1.1)):
+        stain.inputs[k].default_value = v
+    nt.links.new(noise(.7).outputs["Fac"], stain.inputs["Value"])
+    mul = nt.nodes.new("ShaderNodeVectorMath"); mul.operation = "SCALE"
+    nt.links.new(b.inputs["Base Color"].links[0].from_socket, mul.inputs[0])
+    nt.links.new(stain.outputs["Result"], mul.inputs["Scale"])
+    nt.links.new(mul.outputs[0], b.inputs["Base Color"])
+    bp = nt.nodes.new("ShaderNodeBump"); bp.inputs["Strength"].default_value = .5
+    bp.inputs["Distance"].default_value = .04
+    nt.links.new(noise(14).outputs["Fac"], bp.inputs["Height"])
+    nt.links.new(b.inputs["Normal"].links[0].from_socket, bp.inputs["Normal"])
+    nt.links.new(bp.outputs["Normal"], b.inputs["Normal"])
+
+weathered(stone)
+for spot in ((0, 18, 1.35), (-17, 26, .9), (18, 24, .9)):
+    temples.build(*spot, stone, bark, gold)
 for x in (-9, -4, 4, 9): flag(x, 3)
 for _ in range(SC.get("trees", 38)):
     x, y = RNG.uniform(-32, 32), RNG.uniform(-14, 34)
     if (abs(x) < 10 and y < 24) or abs(y) < 3: continue
     tree(x, y, RNG.uniform(.8, 1.4))
-for _ in range(120):
-    x, y = RNG.uniform(-22, 22), RNG.uniform(-14, 14)
-    if abs(y) < 2 or (abs(x) < 9 and -11 < y < -3): continue
-    sphere((x, y, .05), RNG.uniform(.08, .3), stone if RNG.random() < .3 else leaf, (1.2, 1, .6))
+rock_mat = mat("rock", (.09,.08,.07), (.3,.25,.19), .85, scale=3.5, bump=.9)
+blade_mats = [mat(f"blade{i}", c, rough=.6, sss=.1) for i, c in
+              enumerate(((.045,.17,.015), (.1,.24,.025), (.2,.26,.04)))]
+nature.grass(SC.get("grass", 14000), random.Random(SC.get("seed", 1)+1), blade_mats)
+nature.rocks(SC.get("rocks", 320), random.Random(SC.get("seed", 1)+2), rock_mat)
 
 # ---------- characters: jointed figures, or your own .glb models ----------
 for i, a in enumerate(SC.get("characters", [])):
@@ -211,6 +226,10 @@ for a in SC.get("models", []):
     for o in set(bpy.data.objects) - before - {root}:
         if o.parent is None: o.parent = root
     root.scale = [a.get("scale", 1)]*3; characters.move(root, a, N, FPS)
+    if a.get("loop", True):
+        for o in set(bpy.data.objects) - before - {root}:
+            for fc in compat.fcurves(o):
+                if not any(m.type == "CYCLES" for m in fc.modifiers): fc.modifiers.new("CYCLES")
 
 # Optional PBR texture sets can be assigned to imported/model objects by name prefix.
 for spec in SC.get("pbr_materials", []):
