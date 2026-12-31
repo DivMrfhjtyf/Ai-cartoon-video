@@ -1,0 +1,8 @@
+{
+  "schema_version": 1,
+  "library_name": "Ai-cartoon-video local realistic 3D asset library",
+  "storage": "local",
+  "asset_root": "assets",
+  "categories": ["human", "environment", "vehicle", "camera", "animation", "outfit"],
+  "assets": []
+}
