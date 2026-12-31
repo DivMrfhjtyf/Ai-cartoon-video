@@ -37,3 +37,25 @@ Install Blender 4.5 LTS (or a compatible newer version) and FFmpeg. Blender supp
 The vertical example renders at 720x1280 and 30 FPS. The renderer supports procedural PBR materials, optional Base Color/Roughness/Metallic/Normal maps, subsurface skin, golden-hour sun or HDRI, soft shadows, Cycles reflections, volumetric haze, particles, motion blur, bloom, colour grading, ACES-style tone mapping and eased drone camera moves (orbit, reveal, flyover, follow, push_in, pull_out, crane, tracking). It imports GLB/GLTF and FBX models.
 
 See [CINEMATIC_TOOLCHAIN.md](skills/cartoon-world/CINEMATIC_TOOLCHAIN.md) for recommended tools, asset libraries, PBR map setup, and render-quality advice. A supported graphics card is used automatically; CPU rendering is also possible.
+
+## Ancient Indian jungle temple scene (4K / 40 FPS)
+
+A ready-to-render Blender scene preset is included:
+
+`skills/cartoon-world/examples/ancient_jungle_temple.json`
+
+It uses the existing cinematic renderer and adds a dedicated **temple_reveal_orbit** drone move: wide aerial approach, descending push-in, then a smooth orbit around the temple. The scene preset is configured for 3840×2160 at 40 FPS, golden-hour lighting, volumetric haze, Cycles reflections, procedural PBR-style materials, animated particles and motion blur. Waterfall curtains and splash pools flank the temple.
+
+From `skills/cartoon-world`, render a quick preview first:
+
+```bash
+blender -b -P scripts/cinematic.py -- examples/ancient_jungle_temple.json --still 5 --preview -o temple_preview.png
+```
+
+Render the full 10-second MP4:
+
+```bash
+blender -b -P scripts/cinematic.py -- examples/ancient_jungle_temple.json -o ancient_jungle_temple.mp4
+```
+
+The full 4K / 40 FPS Cycles render can be demanding. Check the preview and reduce `size` or `samples` in the JSON if your hardware runs out of memory. Blender and FFmpeg are required; this repository update creates the scene setup but does not run Blender or render the video on GitHub.
