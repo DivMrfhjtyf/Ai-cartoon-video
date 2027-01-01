@@ -6,6 +6,8 @@ description: Create 2D or 3D open-world cartoon animation videos (MP4) from a st
 
 Folder with this file = `SKILL_DIR`.
 
+**Before making any video:** read the user's prompt (or the repository's `examples/ANIMATION_VIDEO_PROMPTS.md`), then `SKILL_DIR/PLANNER.md`, and follow it.
+
 1. Ask for the story only if none was given. Defaults: 2d, 1280x720, 20-30 s. Vertical shorts use size [720, 1280].
 2. Split the story into scenes of 5-10 s. Write one JSON file per scene (format below, see `examples/village.json`).
 3. Setup once: `pip install -r SKILL_DIR/requirements.txt`; ffmpeg must be installed.
