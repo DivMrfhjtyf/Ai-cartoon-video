@@ -1,14 +1,32 @@
 """Cinematic 3D renderer for Blender 4.x (Cycles).
-blender -b -P cinematic.py -- scene.json -o out.mp4 [--still SEC] [--preview]"""
+blender -b -P cinematic.py -- scene.json -o out.mp4 [--still SEC] [--preview] [--plan] [--blend file.blend]
+
+Scene files with "concept", "script" or "shots" use the director in cine/.
+Older files ("duration" + "drone") use the fixed temple scene below."""
 import bpy, argparse, json, math, os, random, shutil, subprocess, sys, tempfile
 from mathutils import Vector
 
 ap = argparse.ArgumentParser()
 ap.add_argument("scene"); ap.add_argument("-o", "--out", default="cinematic.mp4")
 ap.add_argument("--still", type=float); ap.add_argument("--preview", action="store_true")
+ap.add_argument("--plan", action="store_true", help="print the chosen shot plan and stop")
+ap.add_argument("--blend", help="save the shot at --still as a .blend file to edit by hand")
 args = ap.parse_args(sys.argv[sys.argv.index("--")+1:])
 with open(args.scene, encoding="utf-8") as f: SC = json.load(f)
 BASE = os.path.dirname(os.path.abspath(args.scene))
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from cine import director
+if director.is_directed(SC):
+    if args.preview: SC["quality"] = "preview"
+    try: PLAN = director.plan(SC)
+    except ValueError as err: sys.exit(f"scene file: {err}")
+    if args.plan: print(json.dumps(PLAN, indent=2, ensure_ascii=False))
+    else:
+        from cine import engine
+        engine.render(PLAN, args.out, BASE, still=args.still, blend=args.blend)
+    sys.exit(0)
+if args.plan or args.blend: sys.exit("--plan and --blend need a scene with concept, script or shots")
 FPS, DUR = SC.get("fps", 30), SC["duration"]
 N = int(FPS*DUR); RNG = random.Random(SC.get("seed", 1))
 

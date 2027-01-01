@@ -40,6 +40,8 @@ Keys: duration, fps (default 30), size, seed, drone (orbit, reveal, flyover, fol
 
 The renderer includes procedural colour/roughness, bump detail, optional PBR texture maps, subsurface skin, golden-hour sun or HDRI lighting, Cycles reflections, volumetric haze, particles, motion blur, bloom/glare and colour grading. `tonemap`: "aces" (default, fitted ACES-style curve) or "agx". For realistic characters, import properly licensed rigged assets; built-in primitive figures are placeholders. See `CINEMATIC_TOOLCHAIN.md` for recommended tools and asset sources.
 
+For a story or script, prefer a scene file with `script`, `concept` or `shots`; the renderer then chooses place, lighting, camera and effects. See `SCENE_JSON.md`.
+
 ## Local realistic 3D asset catalogue
 
 Before building detailed Blender scenes, search the local asset catalogue:

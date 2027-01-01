@@ -1,2 +1,13 @@
-{"duration": 6, "fps": 30, "size": [1920, 1080], "seed": 4, "drone": "orbit",
- "characters": [{"from": [-2.5, 0], "to": [-0.7, 0], "color": [0.04, 0.12, 0.6]}, {"from": [2.5, 0], "to": [0.7, 0], "color": [0.8, 0.45, 0.02]}]}
+{
+  "title": "The Golden Temple Path",
+  "script": "A boy and a girl walk through the forest in the golden morning light. They discover an old temple. At night the girl waves from the river.",
+  "size": [1280, 720],
+  "fps": 30,
+  "quality": "medium",
+  "seed": 4,
+  "characters": [
+    {"name": "boy", "color": [0.04, 0.12, 0.6]},
+    {"name": "girl", "color": [0.7, 0.12, 0.05]}
+  ],
+  "features": {"volumetrics": true, "bloom": true, "motion_blur": true, "dof": true, "grade": true, "captions": false}
+}

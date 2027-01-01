@@ -76,6 +76,14 @@ The cinematic example is configured for vertical 720x1280 output at 30 FPS. The 
 
 See [CINEMATIC_TOOLCHAIN.md](skills/cartoon-world/CINEMATIC_TOOLCHAIN.md) for tool recommendations, asset-library guidance, PBR map setup, and render-quality advice. A supported graphics card can be used automatically; CPU rendering is also possible.
 
+### Script-driven scenes
+
+Write a script in a JSON file and the renderer chooses the environment, lighting, characters' actions, camera and effects. See [SCENE_JSON.md](skills/cartoon-world/SCENE_JSON.md).
+
+```bash
+blender -b -P scripts/cinematic.py -- examples/ocean_voyage.json -o ocean.mp4
+```
+
 ## Local 3D asset library
 
 Milestone 1 adds a local catalogue and asset-management layer. It is separate from the Blender renderer, so existing renderer behaviour and scene formats remain unchanged.

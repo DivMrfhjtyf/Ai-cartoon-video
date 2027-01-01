@@ -1,0 +1,58 @@
+# Scene JSON: let the script choose the scene
+
+```bash
+blender -b -P scripts/cinematic.py -- examples/cinematic.json -o cinematic.mp4
+```
+
+Add `--plan` to see what was chosen, `--still 2 --preview -o still.png` to check one frame,
+and `--still 2 --blend shot.blend` to open that shot (animated) in Blender and edit it.
+
+## Minimum file
+```json
+{"script": "A boy walks in the forest at night. He sees a light."}
+```
+Each sentence becomes a shot. Words in it pick place, time, weather, camera and action
+(English keywords only, see `scripts/cine/director.py`). Place, time and weather carry
+over to the next shot until the text changes them. Anything written in the JSON wins.
+
+## Keys
+| key | values |
+|---|---|
+| concept / script / shots | one idea, sentences, or a list of `{text, duration, ...overrides}` |
+| environment | ocean, river, temple, city, village, forest, field |
+| time | dawn, day, golden, sunset, night |
+| weather | clear, rain, snow, fog |
+| camera | closeup, tracking, follow, reveal, crane, pull_out, push_in, flyover, orbit |
+| particles | leaves, petals, dust, mist, rain, snow, fireflies, embers, none |
+| quality | preview, medium, high |
+| size, fps, seed, shot_duration | `[1280,720]`, 30, 1, seconds |
+| exposure | brighter (+) or darker (-) |
+| title, hdri, audio | text, `.hdr/.exr` file, sound file (paths relative to the JSON) |
+| features | true/false: volumetrics, bloom, motion_blur, dof, grade, captions |
+| characters | `{name, action, from:[x,y], to:[x,y], color, skin, file}`; action: idle, walk, run, wave, talk, jump |
+| objects | `{type: sphere/box/cone/pillar, at:[x,y], size, color, metallic, roughness, emit, drop}` or `{file, at, size}` |
+
+Without an `action`, every character does what the sentence says. Give each one an
+`action` inside a shot to make them differ.
+
+## Feature map
+| you asked for | how it is done |
+|---|---|
+| Rigged character | 11-bone armature per built-in character |
+| Motion capture | plays (looped) the clip inside your `.fbx`/`.glb` file, e.g. from Mixamo. No retargeting onto the built-in rig |
+| Custom model / object | `objects` and `characters[].file` |
+| Custom hull, wave physics, foam | ocean: lofted boat, travelling waves, boat rides the waves, foam on crests and wake |
+| Physics | `drop` on an object: gravity with bounces (not a rigid-body simulation) |
+| Flow map | river |
+| Fractal trees, alpha masking | recursive branches, leaf cards cut by a mask |
+| Displacement, procedural textures, normal, roughness, PBR | ground displacement and noise-driven materials (bump normals) |
+| SSS, ambient occlusion, soft shadows, reflections | skin and leaves, material AO, wide sun angle, Cycles ray tracing (mirror water, not an EEVEE planar probe) |
+| HDRI lighting | `hdri` file, otherwise a generated sky gradient |
+| Volumetric fog and light | `volumetrics` (off in preview) |
+| Emissive, bloom, ACES, colour grading | windows, fireflies, embers; compositor curve on Blender 4.5 (built-in ACES view and no bloom/grade on 5.x) |
+| Motion blur, depth of field, drone shots | medium/high quality, camera presets |
+| Graphics card | used automatically if Blender finds one |
+
+## Render time
+Cycles is slow without a graphics card: on a 2-core CPU a `medium` frame took about
+1.3 to 2.3 minutes. Check stills and a `--preview` render first.
