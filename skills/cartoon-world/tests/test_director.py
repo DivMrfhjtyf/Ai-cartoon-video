@@ -3,6 +3,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from cine import style
 from cine.director import is_directed, plan
 
 
@@ -25,6 +26,20 @@ class DirectorTests(unittest.TestCase):
     def test_waving_is_not_an_ocean(self):
         s = plan({"script": "At night the girl waves from the river."})["shots"][0]
         self.assertEqual(s["environment"], "river")
+
+    def test_style_order_and_validation(self):
+        chars = [{"name": "king"}, {"name": "Ravi", "style": "farmer", "beard": "none"}, {"name": "x", "skin": [1, 0, 0]}]
+        king, ravi, x = (c["look"] for c in plan({"concept": "forest", "characters": chars})["shots"][0]["characters"])
+        self.assertEqual((king["costume"], king["beard"]), ("royal", "full"))
+        self.assertEqual((ravi["costume"], ravi["beard"]), ("dhoti", "none"))
+        self.assertEqual(x["skin"], (1, 0, 0))
+        for bad in ({"hair": "mohawk"}, {"style": "wizard"}, {"skin": "purple"}):
+            with self.assertRaises(ValueError):
+                plan({"concept": "x", "characters": [bad]})
+
+    def test_every_shipped_look_resolves(self):
+        names = style.load()["looks"]
+        plan({"concept": "x", "characters": [{"style": n} for n in names]})
 
     def test_bad_input_is_rejected(self):
         for sc in ({}, {"concept": "x", "camera": "spin"}, {"concept": "x", "features": {"blom": True}},

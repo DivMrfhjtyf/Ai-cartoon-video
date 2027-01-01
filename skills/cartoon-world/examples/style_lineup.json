@@ -1,0 +1,11 @@
+{
+  "size": [1280, 720], "fps": 30, "quality": "medium", "exposure": 0.3,
+  "shots": [{"text": "Everyone stands in the field.", "time": "day", "camera": "push_in", "duration": 4,
+             "particles": "none"}],
+  "characters": [
+    {"name": "boy", "from": [-2.9, 0]}, {"name": "girl", "from": [-2.15, 0]},
+    {"name": "woman", "from": [-1.35, 0]}, {"name": "man", "from": [-0.5, 0]},
+    {"name": "king", "from": [0.4, 0]}, {"name": "warrior", "from": [1.35, 0]},
+    {"name": "old_man", "from": [2.2, 0]}, {"name": "farmer", "from": [2.95, 0]}
+  ]
+}

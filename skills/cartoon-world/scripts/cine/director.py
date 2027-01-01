@@ -3,7 +3,10 @@
     python director.py scene.json        # print the choices that will be rendered
 
 Choices are made by keyword rules. Any key written in the JSON wins over them."""
-import json, re, sys
+import json, os, re, sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+from cine import style
 
 # First matching rule wins, so the more specific ones come first.
 RULES = {
@@ -50,6 +53,9 @@ ALLOWED = {"environment": [v for v, _ in RULES["environment"]], "time": [v for v
            "particles": ["leaves", "petals", "dust", "mist", "rain", "snow", "fireflies", "embers", "none"]}
 
 
+SHIRTS = [(.45, .06, .03), (.04, .12, .55), (.75, .42, .02), (.05, .35, .12)]
+
+
 def pick(kind, text):
     words = set(re.findall(r"[a-z\-]+", text.lower()))
     for value, keys in RULES[kind]:
@@ -67,7 +73,7 @@ def check(key, value):
         raise ValueError(f"{key}={value!r} is not one of {ALLOWED[key]}")
 
 
-def plan(sc):
+def plan(sc, styles=None):
     """Return {fps, size, seed, quality, render, features, shots:[...]}."""
     concept = sc.get("concept", "")
     raw = sc.get("shots") or [{"text": t} for t in split_script(sc.get("script", ""))]
@@ -82,6 +88,7 @@ def plan(sc):
     if unknown:
         raise ValueError(f"unknown features {sorted(unknown)}; choose from {FEATURES}")
 
+    styles = styles or style.load()
     state = {k: sc.get(k) or pick(k, concept) or d for k, d in DEFAULTS.items()}
     shots = []
     for i, s in enumerate(raw):
@@ -102,10 +109,14 @@ def plan(sc):
             raise ValueError("duration must be above 0")
         act = pick("action", text) or "idle"
         chars = s.get("characters", sc.get("characters", []))
-        shot["characters"] = [dict(c, action=c.get("action", act)) for c in chars]
+        shot["characters"] = [dict(c, action=c.get("action", act), look=style.resolve(c, styles)) for c in chars]
         for c in shot["characters"]:
             if c["action"] not in ACTIONS:
                 raise ValueError(f"action={c['action']!r} is not one of {ACTIONS}")
+        for n, c in enumerate(shot["characters"]):
+            name = c.get("style") or str(c.get("name", "")).lower()
+            if "color" not in c and "color" not in styles["looks"].get(name, {}):
+                c["look"]["color"] = SHIRTS[n % len(SHIRTS)]
         shot["objects"] = s.get("objects", sc.get("objects", []))
         shots.append(shot)
 

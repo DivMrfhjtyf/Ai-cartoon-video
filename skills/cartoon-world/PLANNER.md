@@ -9,7 +9,9 @@
 ## Turn the prompt into scene JSON
 - Make one shot per story beat, with `text`, `duration`, `camera` and character `action`.
 - Set `environment`, `time` and `weather` yourself. Do not rely on keyword guessing.
-- Keep the same characters, colours and `seed` in every shot.
+- Give each character a look from `styles/characters.json` that matches the story, and
+  override single keys (hair, beard, costume and so on) as needed.
+- Keep the same characters, looks and `seed` in every shot.
 - Save it as `examples/<short_name>.json`.
 - If the prompt needs something the renderer cannot do, tell the user before rendering.
   Examples: underwater, indoor rooms, animals, sword fights, facial expressions, speech.

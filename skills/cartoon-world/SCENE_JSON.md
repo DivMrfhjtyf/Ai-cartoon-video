@@ -35,6 +35,29 @@ over to the next shot until the text changes them. Anything written in the JSON 
 Without an `action`, every character does what the sentence says. Give each one an
 `action` inside a shot to make them differ.
 
+## Character style
+Looks live in `styles/characters.json`. A character named `boy`, `girl`, `man`, `woman`,
+`old_man`, `king`, `warrior` or `farmer` gets that look; or set `"style": "king"`.
+Any key below on the character overrides the look.
+
+| key | values |
+|---|---|
+| skin | fair, wheat, tan, brown, deep, or [r,g,b] |
+| body | average, slim, heavy, muscular, child, tall |
+| face | oval, round, square, long |
+| hair | short, long, bun, ponytail, curly, bald |
+| hair_color | black, brown, grey, white, red, blonde, or [r,g,b] |
+| eyebrows | normal, thick, thin, arched, none |
+| eyes / eye_color | normal, big, small, narrow / brown, black, blue, green |
+| mouth | smile, closed, teeth |
+| beard | none, mustache, goatee, full |
+| costume | casual, kurta, saree, dhoti, armor, royal |
+| color / color2 | main and second clothing colour, [r,g,b] |
+| accessories | list of glasses, turban, crown |
+
+To add a new look, add an entry under `looks`. Imported `.fbx`/`.glb` characters keep
+their own appearance.
+
 ## Feature map
 | you asked for | how it is done |
 |---|---|

@@ -1,0 +1,30 @@
+{
+  "default": {
+    "skin": "wheat", "body": "average", "face": "oval", "hair": "short", "hair_color": "black",
+    "eyebrows": "normal", "eyes": "normal", "eye_color": "brown", "mouth": "smile",
+    "beard": "none", "costume": "casual", "color": [0.45, 0.06, 0.03], "color2": [0.035, 0.035, 0.06],
+    "accessories": []
+  },
+  "skin_tones": {
+    "fair": [0.80, 0.52, 0.37], "wheat": [0.62, 0.33, 0.18], "tan": [0.45, 0.22, 0.11],
+    "brown": [0.27, 0.12, 0.06], "deep": [0.12, 0.052, 0.028]
+  },
+  "hair_colors": {
+    "black": [0.012, 0.007, 0.005], "brown": [0.10, 0.04, 0.012], "grey": [0.28, 0.28, 0.28],
+    "white": [0.75, 0.74, 0.70], "red": [0.28, 0.045, 0.008], "blonde": [0.65, 0.42, 0.10]
+  },
+  "eye_colors": {
+    "brown": [0.07, 0.025, 0.006], "black": [0.008, 0.006, 0.005], "blue": [0.03, 0.18, 0.5],
+    "green": [0.03, 0.25, 0.08]
+  },
+  "looks": {
+    "boy": {"body": "child", "face": "round", "eyes": "big", "color": [0.04, 0.12, 0.6]},
+    "girl": {"body": "child", "face": "round", "eyes": "big", "hair": "ponytail", "costume": "kurta", "color": [0.7, 0.05, 0.2]},
+    "man": {"body": "average", "face": "square", "eyebrows": "thick", "beard": "mustache"},
+    "woman": {"body": "slim", "hair": "bun", "eyebrows": "arched", "costume": "saree", "color": [0.6, 0.02, 0.05], "color2": [0.85, 0.5, 0.05]},
+    "old_man": {"face": "long", "hair": "bald", "hair_color": "white", "eyes": "small", "beard": "full", "costume": "dhoti", "color": [0.75, 0.72, 0.62], "color2": [0.8, 0.78, 0.7], "accessories": ["glasses"]},
+    "king": {"body": "heavy", "face": "square", "eyebrows": "thick", "hair": "long", "beard": "full", "costume": "royal", "color": [0.28, 0.02, 0.35], "color2": [0.9, 0.55, 0.08], "accessories": ["crown"]},
+    "warrior": {"body": "muscular", "skin": "tan", "face": "square", "eyebrows": "thick", "mouth": "closed", "beard": "goatee", "hair": "long", "costume": "armor", "color": [0.35, 0.2, 0.05], "color2": [0.4, 0.02, 0.02]},
+    "farmer": {"skin": "brown", "beard": "mustache", "costume": "dhoti", "color": [0.08, 0.3, 0.1], "color2": [0.7, 0.65, 0.5], "accessories": ["turban"]}
+  }
+}

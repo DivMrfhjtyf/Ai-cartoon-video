@@ -395,7 +395,14 @@ for _s, _n in ((-1, "R"), (1, "L")):
     })
 
 
-def rigged_character(name, color, skin_color=(.62, .3, .17)):
+BODY = {  # torso width, limb thickness, overall height, head size
+    "average": (1.0, 1.0, 1.0, 1.0), "slim": (.86, .84, 1.0, 1.0), "heavy": (1.32, 1.22, .98, 1.0),
+    "muscular": (1.18, 1.3, 1.05, .96), "child": (.9, .95, .7, 1.22), "tall": (.96, .95, 1.14, .95),
+}
+FACE = {"oval": (.46, .44, .5), "round": (.5, .46, .48), "square": (.49, .45, .48), "long": (.43, .43, .56)}
+
+
+def rigged_character(name, look):
     arm = bpy.data.armatures.new(name)
     rig = link(name, arm)
     bpy.context.view_layer.objects.active = rig
@@ -406,11 +413,21 @@ def rigged_character(name, color, skin_color=(.62, .3, .17)):
             b.parent = arm.edit_bones[parent]
     bpy.ops.object.mode_set(mode="OBJECT")
 
-    mats = [material("skin" + str(skin_color), skin_color, rough=.45, sss=.4, scale=25, bump=.05),
-            material("cloth" + str(color), color, tuple(c * .75 for c in color), .75, scale=60, bump=.25),
-            material("hair", (.012, .007, .005), rough=.4, scale=40),
-            material("pants", (.035, .035, .06), rough=.8, scale=50),
-            material("eyewhite", (.85, .85, .85), rough=.25, bump=0, ao=False)]
+    wide, limbs, height, headsize = BODY[look["body"]]
+    costume = look["costume"]
+    def flat(key, color, rough=.6, scale=40, bump=.15, metal=0.0, ao=True):
+        return material("%s%s" % (key, tuple(color)), tuple(color), tuple(c * .8 for c in color), rough,
+                        metal=metal, scale=scale, bump=bump, ao=ao)
+    mats = [material("skin%s" % (look["skin"],), look["skin"], rough=.45, sss=.4, scale=25, bump=.05),  # 0
+            flat("top", look["color"], .35 if costume == "armor" else .75, 60, .25,
+                 .85 if costume == "armor" else 0),                                                     # 1
+            flat("hair", look["hair_color"], .4),                                                       # 2
+            flat("bottom", look["color2"], .8, 50),                                                     # 3
+            flat("eyewhite", (.85, .85, .85), .25, bump=0, ao=False),                                   # 4
+            flat("iris", look["eye_color"], .15, bump=0, ao=False),                                     # 5
+            flat("lips", (.32, .05, .045), .4, bump=0),                                                 # 6
+            flat("teeth", (.85, .82, .72), .2, bump=0, ao=False),                                       # 7
+            flat("gold", (1.0, .6, .12), .22, bump=0, metal=1.0, ao=False)]                             # 8
     bm = bmesh.new(); groups = []
 
     def part(bone, kind, center, size, mi, axis=None):
@@ -418,38 +435,166 @@ def rigged_character(name, color, skin_color=(.62, .3, .17)):
         add_part(bm, kind, center, size, mi, axis)
         groups.append((bone, range(first, len(bm.verts))))
 
-    for bn, (h, t, _) in BONES.items():
-        h, t = Vector(h), Vector(t); mid, d = (h + t) / 2, t - h
-        if bn == "hips":
-            part(bn, "sphere", (0, 0, 1.0), (.46, .32, .3), 3)
-        elif bn == "spine":
-            part(bn, "cone", (0, 0, 1.28), (.42, .52, .52), 1)
-            part(bn, "sphere", (0, 0, 1.5), (.62, .34, .24), 1)
-        elif bn == "head":
-            part(bn, "cone", (0, 0, 1.6), (.16, .16, .16), 0)
-            part(bn, "sphere", (0, -.01, 1.86), (.46, .44, .5), 0)
-            part(bn, "sphere", (0, .045, 1.93), (.5, .47, .45), 2)
-            part(bn, "sphere", (0, -.23, 1.82), (.07, .08, .08), 0)
-            part(bn, "box", (0, -.205, 1.72), (.12, .02, .02), 2)
-            for s in (-.09, .09):
-                part(bn, "sphere", (s, -.2, 1.89), (.09, .05, .065), 4)
-                part(bn, "sphere", (s, -.228, 1.89), (.04, .025, .045), 2)
+    hw, hd, hh = (v * headsize for v in FACE[look["face"]])
+    hz = 1.62 + hh / 2                              # head centre
+
+    def front(x, z, out=0.0):                       # y of the face surface at (x, z)
+        k = 1 - (x / (hw / 2)) ** 2 - ((z - hz) / (hh / 2)) ** 2
+        return -.01 - hd / 2 * math.sqrt(max(k, .05)) - out
+
+    def face():
+        part("head", "cone", (0, 0, 1.6), (.16, .16, .16), 0)
+        part("head", "sphere", (0, -.01, hz), (hw, hd, hh), 0)
+        if look["face"] == "square":
+            part("head", "sphere", (0, -.02, hz - hh * .2), (hw * .93, hd * .88, hh * .5), 0)
+        u = hh / .5
+        part("head", "sphere", (0, front(0, hz - .04 * u, .01), hz - .04 * u), (.065, .08, .08), 0)   # nose
+        for s in (-1, 1):
+            part("head", "sphere", (s * hw * .5, 0, hz - .02), (.05, .08, .11), 0)                     # ears
+        ew, eh = {"normal": (.09, .065), "big": (.115, .095), "small": (.07, .05),
+                  "narrow": (.095, .036)}[look["eyes"]]
+        ex, ez = hw * .2, hz + .04 * u
+        for s in (-1, 1):
+            y = front(s * ex, ez)
+            part("head", "sphere", (s * ex, y + .008, ez), (ew, .045, eh), 4)
+            part("head", "sphere", (s * ex, y - .012, ez), (eh * .65, .02, eh * .65), 5)
+            part("head", "sphere", (s * ex, y - .022, ez), (eh * .28, .012, eh * .28), 2)
+        if look["eyebrows"] != "none":
+            thick = {"thick": .028, "thin": .009}.get(look["eyebrows"], .017)
+            tilt = .45 if look["eyebrows"] == "arched" else .08
+            bz = ez + eh / 2 + .028
+            for s in (-1, 1):
+                part("head", "box", (s * ex, front(s * ex, bz, .004), bz), (.1, .02, thick), 2,
+                     (-s * tilt, 0, 1))
+        mz = hz - .14 * u
+        y = front(0, mz, .002)
+        if look["mouth"] == "teeth":
+            part("head", "sphere", (0, y + .004, mz), (.15, .03, .072), 6)
+            part("head", "box", (0, y - .012, mz + .008), (.1, .012, .026), 7)
+        elif look["mouth"] == "smile":
+            part("head", "box", (0, y, mz - .006), (.07, .018, .018), 6)
+            for s in (-1, 1):
+                part("head", "box", (s * .048, front(s * .048, mz, .002), mz + .006), (.045, .018, .018), 6,
+                     (-s * .55, 0, 1))
         else:
-            limb, mi = bn.split(".")[0], None
-            thick = {"arm": (.15, .12), "fore": (.11, .09), "thigh": (.22, .16), "shin": (.15, .11)}[limb]
-            mi = {"arm": 1, "fore": 0, "thigh": 3, "shin": 3}[limb]
-            part(bn, "cone", mid, (thick[0], thick[1], d.length), mi, d)
-            part(bn, "sphere", h, (thick[0],) * 3, mi)
-            if limb == "fore":
-                part(bn, "sphere", t + d.normalized() * .04, (.11, .09, .14), 0)
-            if limb == "shin":
-                part(bn, "sphere", (t.x, -.07, .06), (.17, .32, .12), 2)
+            part("head", "box", (0, y, mz), (.11, .018, .018), 6)
+        return mz, u
+
+    def hair_and_beard(mz, u):
+        style = look["hair"]
+        covered = {"turban", "crown"} & set(look["accessories"])
+        if style != "bald":
+            part("head", "sphere", (0, .045, hz + .07 * u), (hw * 1.08, hd * 1.07, hh * .9), 2)
+        if style == "long":
+            part("head", "sphere", (0, .15, hz - .14), (hw * 1.05, .22, .55), 2)
+        elif style == "bun":
+            part("head", "sphere", (0, hd * .55, hz + .1), (.2, .2, .18), 2)
+        elif style == "ponytail":
+            part("head", "sphere", (0, hd * .55, hz + .12), (.12, .14, .12), 2)
+            part("head", "cone", (0, hd * .72, hz - .1), (.06, .15, .42), 2, (0, -.3, 1))
+        elif style == "curly" and not covered:
+            r = random.Random(7)
+            for _ in range(34):
+                a, e = r.uniform(0, 6.283), r.uniform(.25, 1.5)
+                p = (math.cos(a) * math.cos(e) * hw * .52, math.sin(a) * math.cos(e) * hd * .52 + .05,
+                     hz + .07 * u + math.sin(e) * hh * .45)
+                if p[1] > -.1 or p[2] > hz + .17 * u:
+                    part("head", "sphere", p, (.11, .11, .11), 2)
+        beard = look["beard"]
+        if beard in ("mustache", "goatee", "full"):
+            z = mz + .052
+            for s in (-1, 1):
+                part("head", "sphere", (s * .05, front(s * .05, z, .012), z), (.11, .035, .036), 2,
+                     (s * .3, 0, 1))
+        if beard in ("goatee", "full"):
+            part("head", "sphere", (0, front(0, mz - .08, .012), mz - .085), (.13, .08, .11), 2)
+        if beard == "full":
+            for i in range(-4, 5):
+                x = i * hw * .1
+                z = mz - .085 + abs(i) ** 2 * .0085
+                part("head", "sphere", (x, front(x, z, .012), z), (.115, .09, .12), 2)
+
+    def accessories(u):
+        acc = look["accessories"]
+        if "glasses" in acc:
+            ez = hz + .04 * u
+            y = front(hw * .2, ez, .045)
+            for s in (-1, 1):
+                x = s * hw * .2
+                for dz in (-.052, .052):
+                    part("head", "box", (x, y, ez + dz), (.135, .012, .012), 2)
+                for dx in (-.066, .066):
+                    part("head", "box", (x + dx, y, ez), (.012, .012, .115), 2)
+            part("head", "box", (0, y, ez + .02), (hw * .4 - .12, .012, .012), 2)
+        top = hz + hh * .36
+        if "turban" in acc:
+            part("head", "sphere", (0, .02, top + .03), (hw * 1.18, hd * 1.16, .26), 1)
+            part("head", "sphere", (0, .02, top + .14), (hw * .7, hd * .7, .18), 1)
+        if "crown" in acc:
+            part("head", "cone", (0, .02, top + .13), (hw * .8, hw * .88, .13), 8)
+            for i in range(8):
+                a = i * .785
+                part("head", "cone", (math.cos(a) * hw * .41, math.sin(a) * hw * .41 + .02, top + .24),
+                     (.07, 0, .12), 8)
+
+    mz, u = face()
+    hair_and_beard(mz, u)
+    accessories(u)
+
+    # torso and costume
+    part("hips", "sphere", (0, 0, 1.0), (.46 * wide, .32 * wide, .3), 3)
+    part("spine", "cone", (0, 0, 1.28), (.42 * wide, .52 * wide, .52), 1)
+    part("spine", "sphere", (0, 0, 1.5), (.62 * wide, .34 * wide, .24), 1)
+    if look["body"] == "heavy":
+        part("spine", "sphere", (0, -.05, 1.2), (.56, .46, .4), 1)
+    if costume == "kurta":
+        part("hips", "cone", (0, 0, .86), (.66 * wide, .46 * wide, .42), 1)
+    elif costume == "saree":
+        part("hips", "cone", (0, 0, .58), (.74 * wide, .44 * wide, .98), 1)
+        part("hips", "cone", (0, 0, .13), (.755 * wide, .73 * wide, .08), 3)
+        part("spine", "cone", (.02, -.13 * wide - .04, 1.3), (.15, .15, .62), 3, (.55, 0, 1))
+    elif costume == "dhoti":
+        part("hips", "cone", (0, 0, .78), (.54 * wide, .47 * wide, .5), 3)
+    elif costume == "royal":
+        part("hips", "cone", (0, 0, .7), (.76 * wide, .5 * wide, .72), 1)
+        part("hips", "cone", (0, 0, 1.08), (.5 * wide, .5 * wide, .09), 8)
+        part("spine", "box", (0, .22 * wide, 1.05), (.6 * wide, .05, .95), 3)
+        part("spine", "cone", (0, -.01, 1.56), (.36, .24, .08), 8)
+    elif costume == "armor":
+        part("spine", "box", (0, -.17 * wide, 1.35), (.38 * wide, .1, .34), 1)
+        part("hips", "cone", (0, 0, .88), (.62 * wide, .46 * wide, .34), 3)
+        for s in (-1, 1):
+            part("spine", "sphere", (s * .33 * wide, 0, 1.5), (.24, .26, .17), 8)
+    if costume == "casual":
+        part("hips", "cone", (0, 0, 1.08), (.46 * wide, .46 * wide, .06), 2)
+
+    for bn, (h, t, _) in BONES.items():
+        if bn in ("hips", "spine", "head"):
+            continue
+        h, t = Vector(h), Vector(t); mid, d = (h + t) / 2, t - h
+        if bn.startswith(("arm", "fore")):          # keep arms outside wider torsos
+            shift = Vector((math.copysign(max(0, wide - 1) * .22, h.x), 0, 0))
+            h, t, mid = h + shift, t + shift, mid + shift
+        limb = bn.split(".")[0]
+        thick = [v * limbs for v in {"arm": (.15, .12), "fore": (.11, .09), "thigh": (.22, .16),
+                                     "shin": (.15, .11)}[limb]]
+        bare_legs = costume == "dhoti"
+        mi = {"arm": 1, "fore": 1 if costume in ("kurta", "royal") else 0,
+              "thigh": 3, "shin": 0 if bare_legs else 3}[limb]
+        part(bn, "cone", mid, (thick[0], thick[1], d.length), mi, d)
+        part(bn, "sphere", h, (thick[0],) * 3, mi)
+        if limb == "fore":
+            part(bn, "sphere", t + d.normalized() * .04, (.11, .09, .14), 0)
+        if limb == "shin":
+            part(bn, "sphere", (t.x, -.07, .06), (.17, .32, .12), 0 if bare_legs else 2)
+
     body = mesh_obj(name + "_body", bm, mats)
     for bone, ids in groups:
         g = body.vertex_groups.get(bone) or body.vertex_groups.new(name=bone)
         g.add(list(ids), 1.0, "REPLACE")
     body.parent = rig
     body.modifiers.new("rig", "ARMATURE").object = rig
+    rig.scale = (height,) * 3
     return rig
 
 
@@ -690,7 +835,6 @@ def overlay(cam, text, portrait, y, size, strength, until=None):
 
 # ---------------------------------------------------------------- shot assembly
 EXPOSURE = {"dawn": .9, "day": .2, "golden": .8, "sunset": .8, "night": 1.0}
-COLORS = [(.45, .06, .03), (.04, .12, .55), (.75, .42, .02), (.05, .35, .12)]
 def build_shot(shot, plan, index, base_dir):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rng = random.Random(plan["seed"] + ["field", "forest", "ocean", "river", "temple", "city", "village"].index(shot["environment"]))
@@ -740,8 +884,7 @@ def build_shot(shot, plan, index, base_dir):
             root, new = import_model(os.path.join(base_dir, spec["file"]))
             up = model_updater(root, new, spec, shot["duration"], plan["fps"])
         else:
-            root = rigged_character(spec.get("name", "actor%d" % i), tuple(spec.get("color", COLORS[i % 4])),
-                                    tuple(spec.get("skin", (.62, .3, .17))))
+            root = rigged_character(spec.get("name", "actor%d" % i), spec["look"])
             up = animate_character(root, spec, i, shot["duration"])
         if env == "ocean" and not spec.get("file"):
             root.parent = boat
