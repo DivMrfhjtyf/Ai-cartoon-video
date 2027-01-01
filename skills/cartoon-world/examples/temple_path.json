@@ -1,0 +1,274 @@
+{
+ "title": "The Temple Path",
+ "size": [
+  1280,
+  720
+ ],
+ "fps": 30,
+ "quality": "high",
+ "seed": 4,
+ "features": {
+  "volumetrics": true,
+  "bloom": true,
+  "motion_blur": true,
+  "dof": true,
+  "grade": true,
+  "captions": false
+ },
+ "shots": [
+  {
+   "text": "An old man and a girl set out through the forest at dawn.",
+   "duration": 5,
+   "environment": "forest",
+   "time": "dawn",
+   "weather": "clear",
+   "camera": "flyover",
+   "particles": "mist",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      3
+     ],
+     "to": [
+      -0.6,
+      0
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      3
+     ],
+     "to": [
+      0.6,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "text": "They walk on as the leaves fall.",
+   "duration": 5,
+   "environment": "forest",
+   "time": "golden",
+   "weather": "clear",
+   "camera": "follow",
+   "particles": "leaves",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      2
+     ],
+     "to": [
+      -0.6,
+      -1
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      2
+     ],
+     "to": [
+      0.6,
+      -1
+     ]
+    }
+   ]
+  },
+  {
+   "text": "The girl waves by the river.",
+   "duration": 5,
+   "environment": "river",
+   "time": "golden",
+   "weather": "clear",
+   "camera": "tracking",
+   "particles": "dust",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "idle",
+     "from": [
+      -0.7,
+      0
+     ],
+     "to": [
+      -0.7,
+      0
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "wave",
+     "from": [
+      0.7,
+      0
+     ],
+     "to": [
+      0.7,
+      0
+     ]
+    }
+   ]
+  },
+  {
+   "text": "They arrive at the temple.",
+   "duration": 5,
+   "environment": "temple",
+   "time": "golden",
+   "weather": "clear",
+   "camera": "reveal",
+   "particles": "petals",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      1
+     ],
+     "to": [
+      -0.6,
+      -0.5
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      1
+     ],
+     "to": [
+      0.6,
+      -0.5
+     ]
+    }
+   ]
+  },
+  {
+   "text": "The old man speaks.",
+   "duration": 5,
+   "environment": "temple",
+   "time": "sunset",
+   "weather": "clear",
+   "camera": "closeup",
+   "particles": "petals",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "talk",
+     "from": [
+      -0.5,
+      0
+     ],
+     "to": [
+      -0.5,
+      0
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "idle",
+     "from": [
+      0.8,
+      0.4
+     ],
+     "to": [
+      0.8,
+      0.4
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Night falls over the temple.",
+   "duration": 5,
+   "environment": "temple",
+   "time": "night",
+   "weather": "clear",
+   "camera": "pull_out",
+   "particles": "fireflies",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "idle",
+     "from": [
+      -0.6,
+      0
+     ],
+     "to": [
+      -0.6,
+      0
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "idle",
+     "from": [
+      0.6,
+      0
+     ],
+     "to": [
+      0.6,
+      0
+     ]
+    }
+   ],
+   "objects": [
+    {
+     "type": "sphere",
+     "size": 0.3,
+     "at": [
+      -3,
+      9.8
+     ],
+     "color": [
+      1,
+      0.5,
+      0.12
+     ],
+     "emit": 5
+    },
+    {
+     "type": "sphere",
+     "size": 0.3,
+     "at": [
+      3,
+      9.8
+     ],
+     "color": [
+      1,
+      0.5,
+      0.12
+     ],
+     "emit": 5
+    },
+    {
+     "type": "sphere",
+     "size": 0.3,
+     "at": [
+      -1.5,
+      0.8
+     ],
+     "color": [
+      1,
+      0.5,
+      0.12
+     ],
+     "emit": 5
+    }
+   ]
+  }
+ ]
+}
