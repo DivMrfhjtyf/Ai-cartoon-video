@@ -1,14 +1,16 @@
-# Scene plan: 20 seconds, 4 shots, sunrise, clear, light wind from the west
+# Scene plan: 30 seconds, 6 shots, sunrise, clear, light wind from the west
 
-Output: 356x200, 15 fps (300 frames), no dialogue.
+Output: 534x300, 25 fps (750 frames), no dialogue. Status: waiting for approval.
 
 ## Shots
-| # | time | action | camera | mood |
-|---|---|---|---|---|
-| 1 | 0-5s | Two armies face each other, banners move | high drone, slowly descending | huge, tense |
-| 2 | 5-10s | Krishna drives the chariot into the open ground and stops | low tracking beside the horses | motion, dust |
-| 3 | 10-15s | Arjuna stands with Gandiva and looks at the Kaurava army | push in from behind his shoulder to his face | doubt |
-| 4 | 15-20s | Arjuna lowers the bow and sits; Krishna turns to him | slow orbit, then pull out | stillness |
+| # | time | frames | action | camera | mood |
+|---|---|---|---|---|---|
+| 1 | 0-5s | 1-125 | Two armies face each other, banners and dust move, birds cross; the chariot waits behind the Pandava line | drone, high from the south, slowly descending | huge, tense |
+| 2 | 5-11s | 126-275 | Krishna drives from (-20,0) toward the open ground; wheels turn, horses trot | low tracking beside the wheels and hooves | motion, dust |
+| 3 | 11-17s | 276-425 | The chariot slows and stops at (0,0); horses settle; Arjuna stands with Gandiva | 180 degree orbit on the south side | arrival |
+| 4 | 17-21s | 426-525 | Arjuna looks at the Kaurava army, then slowly lowers the bow | close-up of Arjuna, slight push in | doubt |
+| 5 | 21-25s | 526-625 | Krishna, reins in hand, turns his head back to Arjuna | close-up of Krishna | calm |
+| 6 | 25-30s | 626-750 | Arjuna sits down, bow and arrows put aside; the chariot is small between the armies | rising pull-out | stillness |
 
 ## Objects
 | object | count | size (m) |
@@ -27,5 +29,5 @@ Output: 356x200, 15 fps (300 frames), no dialogue.
  x = -30 to -45          x = 0            x = +30 to +45
  faces east     chariot: (-20,0) -> (0,0)  faces west
                 horses lead, facing east
- sun rises in the east; cameras stay south of the chariot
+ sun rises in the east; cameras stay south of the chariot, so the Pandavas stay screen-left
 ```
