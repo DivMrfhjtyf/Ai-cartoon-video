@@ -24,7 +24,8 @@ over to the next shot until the text changes them. Anything written in the JSON 
 | weather | clear, rain, snow, fog |
 | camera | closeup, tracking, follow, reveal, crane, pull_out, push_in, flyover, orbit |
 | particles | leaves, petals, dust, mist, rain, snow, fireflies, embers, none |
-| quality | preview, medium, high |
+| quality | preview, fast, medium, high |
+| render_fps | render fewer frames and fill in the rest, e.g. 10 with fps 30 |
 | size, fps, seed, shot_duration | `[1280,720]`, 30, 1, seconds |
 | exposure | brighter (+) or darker (-) |
 | title, hdri, audio | text, `.hdr/.exr` file, sound file (paths relative to the JSON) |
@@ -57,6 +58,28 @@ Any key below on the character overrides the look.
 
 To add a new look, add an entry under `looks`. Imported `.fbx`/`.glb` characters keep
 their own appearance.
+
+## Detail masks
+Add `mask` (one, or a list) to a character or object, including imported models.
+
+| key | values |
+|---|---|
+| type | stripes, spots, patches, dirt, flakes, racing_stripe |
+| area | all, skin, top, hair, bottom (built-in characters only) |
+| color, amount, scale | [r,g,b], 0 to 1, pattern size |
+
+Patterns are placed by the model's bounding box, so check the direction on imported models.
+`--mask` renders a matte instead of the picture: black background, one flat colour per
+character or object, for cutting them out in a video editor. See `examples/masking_demo.json`.
+
+Related free tools for hand work (not built into this renderer):
+[Ucupaint](https://github.com/ucupumar/ucupaint) paints mask layers inside Blender,
+Blender's Cryptomatte pass makes mattes, and [SAM 3](https://github.com/facebookresearch/sam3)
+finds people, animals or cars in existing video (needs a graphics card; check its licence).
+
+## Making renders shorter
+Use `"quality": "fast"` with `"render_fps": 10`. Check fast movement, which can smear when
+frames are filled in. On a 2-core CPU a forest frame still took about 33 seconds at `fast`.
 
 ## Feature map
 | you asked for | how it is done |

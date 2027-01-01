@@ -1,6 +1,7 @@
 """Blender side of the director: builds one scene per shot and renders it frame by frame."""
 import bpy, bmesh, math, os, random, shutil, subprocess, sys, tempfile
 from mathutils import Vector, Matrix, Quaternion, noise
+from cine import mask
 
 # ---------------------------------------------------------------- helpers
 def link(name, data=None, loc=(0, 0, 0)):
@@ -103,6 +104,120 @@ def leaf_material(name, color):
     return m
 
 
+# ---------------------------------------------------------------- detail masks
+def paint_mask(mat, spec):
+    """Blend a second colour into a material's base colour through a procedural mask."""
+    nt = mat.node_tree
+    bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if not bsdf:
+        return
+    N = nt.nodes.new; L = nt.links.new
+    co = N("ShaderNodeTexCoord").outputs["Generated"]      # stays glued to the surface while it moves
+    kind, amount, scale = spec["type"], spec["amount"], spec["scale"]
+
+    def math_node(op, a, b=None):
+        n = N("ShaderNodeMath"); n.operation = op
+        for sock, v in zip(n.inputs, (a, b)):
+            if isinstance(v, (int, float)): sock.default_value = v
+            elif v is not None: L(v, sock)
+        return n.outputs[0]
+
+    def axis(i):
+        sep = N("ShaderNodeSeparateXYZ"); L(co, sep.inputs[0])
+        return sep.outputs[i]
+
+    def noise_tex(sc):
+        n = N("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = sc; L(co, n.inputs["Vector"])
+        return n.outputs["Fac"]
+
+    if kind == "stripes":
+        wavy = math_node("ADD", math_node("MULTIPLY", axis(2), 50 * scale), math_node("MULTIPLY", noise_tex(6), 7))
+        fac = math_node("GREATER_THAN", math_node("SINE", wavy), 1 - 2 * amount)
+    elif kind in ("spots", "flakes"):
+        v = N("ShaderNodeTexVoronoi"); v.inputs["Scale"].default_value = (14 if kind == "spots" else 120) * scale
+        L(co, v.inputs["Vector"])
+        fac = math_node("LESS_THAN", v.outputs["Distance"], amount * .8)
+    elif kind == "patches":
+        fac = math_node("GREATER_THAN", noise_tex(4 * scale), .65 - amount * .3)
+    elif kind == "dirt":       # heavier low down
+        low = math_node("SUBTRACT", 1, axis(2))
+        fac = math_node("GREATER_THAN", math_node("MULTIPLY", noise_tex(9 * scale), low), .5 - amount * .4)
+    else:                      # racing_stripe: a band down the middle, nose to tail
+        fac = math_node("LESS_THAN", math_node("ABSOLUTE", math_node("SUBTRACT", axis(0), .5)), amount * .3)
+
+    base = bsdf.inputs["Base Color"]
+    mix = N("ShaderNodeMix"); mix.data_type = "RGBA"
+    if base.is_linked:
+        L(base.links[0].from_socket, mix.inputs[6])
+    else:
+        mix.inputs[6].default_value = base.default_value
+    mix.inputs[7].default_value = (*spec["color"], 1)
+    L(fac, mix.inputs[0]); L(mix.outputs[2], base)
+
+
+def apply_masks(meshes, masks, built_in):
+    for obj in meshes:
+        for i, slot in enumerate(obj.material_slots):
+            wanted = [m for m in masks if m["area"] == "all" or not built_in or mask.AREAS[m["area"]] == i]
+            if wanted and slot.material and slot.material.use_nodes:
+                slot.material = slot.material.copy()        # do not repaint other models sharing it
+                for m in wanted:
+                    paint_mask(slot.material, m)
+
+
+def mark_matte(meshes, number):
+    for o in meshes:
+        o["matte"] = number
+
+
+MATTE_COLORS = [(1, 0, 0), (0, 1, 0), (0, 0, 1), (1, 1, 0), (1, 0, 1), (0, 1, 1), (1, 1, 1)]
+
+
+def to_matte():
+    """Repaint the scene: each character/object a flat colour, everything else black."""
+    S = bpy.context.scene
+    def flat(mat, color):
+        nt = mat.node_tree
+        out = next(n for n in nt.nodes if n.type == "OUTPUT_MATERIAL")
+        bsdf = next((n for n in nt.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        em = nt.nodes.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (*color, 1)
+        shader = em.outputs[0]
+        if bsdf and bsdf.inputs["Alpha"].is_linked:             # keep leaf cut-outs
+            mix = nt.nodes.new("ShaderNodeMixShader")
+            nt.links.new(bsdf.inputs["Alpha"].links[0].from_socket, mix.inputs["Fac"])
+            nt.links.new(nt.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mix.inputs[1])
+            nt.links.new(shader, mix.inputs[2]); shader = mix.outputs[0]
+        nt.links.new(shader, out.inputs["Surface"])
+    black = {}
+    for o in list(S.collection.objects):
+        if o.type == "FONT" or o.name.startswith(("p_", "haze")) or o.get("fx"):
+            bpy.data.objects.remove(o)
+            continue
+        if o.type != "MESH":
+            continue
+        number = o.get("matte")
+        for slot in o.material_slots:
+            original = slot.material
+            if not original:
+                continue
+            if number is None:
+                if original.name not in black:
+                    black[original.name] = original.copy()
+                    flat(black[original.name], (0, 0, 0))
+                replacement = black[original.name]
+            else:
+                replacement = original.copy()
+                flat(replacement, MATTE_COLORS[number % len(MATTE_COLORS)])
+            slot.link = "OBJECT"; slot.material = replacement
+    S.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0
+    for link_ in list(S.world.node_tree.nodes["Background"].inputs["Strength"].links):
+        S.world.node_tree.links.remove(link_)
+    S.use_nodes = False
+    S.render.use_motion_blur = False
+    S.cycles.samples = 8; S.cycles.use_denoising = False
+    set_view(S, "Standard"); S.view_settings.exposure = 0
+
+
 # ---------------------------------------------------------------- sky and light
 TIMES = {  # horizon, zenith, sky strength, sun colour, sun energy, elevation, azimuth
     "dawn":   ((.95, .52, .42), (.18, .28, .55), .7, (1, .62, .45), 2.5, 8, 60),
@@ -148,7 +263,7 @@ def haze(shot):
     vol.inputs["Density"].default_value = density
     vol.inputs["Anisotropy"].default_value = .55
     nt.links.new(vol.outputs["Volume"], nt.nodes["Material Output"].inputs["Volume"])
-    prim("box", (0, 10, 9), (90, 90, 20), m)
+    prim("box", (0, 10, 9), (90, 90, 20), m)["fx"] = 1
 
 
 # ---------------------------------------------------------------- nature
@@ -751,7 +866,8 @@ def particles(kind, rng):
     items = []
     for _ in range(count):
         p = Vector((rng.uniform(-16, 16), rng.uniform(-14, 14), rng.uniform(0, 9)))
-        items.append((link(kind, me, p), p, rng.random() * 6.283))
+        o = link(kind, me, p); o["fx"] = 1
+        items.append((o, p, rng.random() * 6.283))
 
     def update(t):
         for o, p, ph in items:
@@ -886,6 +1002,9 @@ def build_shot(shot, plan, index, base_dir):
         else:
             root = rigged_character(spec.get("name", "actor%d" % i), spec["look"])
             up = animate_character(root, spec, i, shot["duration"])
+        meshes = [o for o in (new if spec.get("file") else root.children) if o.type == "MESH"]
+        apply_masks(meshes, spec["masks"], built_in=not spec.get("file"))
+        mark_matte(meshes, i)
         if env == "ocean" and not spec.get("file"):
             root.parent = boat
         else:
@@ -894,7 +1013,14 @@ def build_shot(shot, plan, index, base_dir):
     if boat:
         subjects = [boat]
 
-    updates += [u for u in (scene_object(o, base_dir, shot["duration"], plan["fps"]) for o in shot["objects"]) if u]
+    for k, o in enumerate(shot["objects"]):
+        before = set(bpy.data.objects)
+        up = scene_object(o, base_dir, shot["duration"], plan["fps"])
+        meshes = [x for x in set(bpy.data.objects) - before if x.type == "MESH"]
+        apply_masks(meshes, o["masks"], built_in=False)
+        mark_matte(meshes, len(shot["characters"]) + k)
+        if up:
+            updates.append(up)
     up = particles(shot["particles"], random.Random(plan["seed"] + index))
     if up:
         updates.append(up)
@@ -919,7 +1045,8 @@ def setup_render(plan):
     S.render.engine = "CYCLES"
     S.render.resolution_x, S.render.resolution_y = plan["size"]
     S.render.resolution_percentage = int(q["scale"] * 100)
-    S.render.fps = plan["fps"]
+    S.render.fps = max(1, round(plan["render_fps"]))
+    S.render.use_persistent_data = True
     C = S.cycles
     C.samples = q["samples"]; C.use_adaptive_sampling = True
     C.max_bounces = 6; C.transparent_max_bounces = 24; C.volume_step_rate = 4; C.volume_max_steps = 128
@@ -1010,8 +1137,8 @@ def bake(updates, frames, fps):
                 pb.keyframe_insert("rotation_quaternion", frame=f + 1)
 
 
-def render(plan, out, base_dir, still=None, blend=None):
-    fps = plan["fps"]
+def render(plan, out, base_dir, still=None, blend=None, matte=False):
+    fps = plan["render_fps"]
     frames = [max(1, round(s["duration"] * fps)) for s in plan["shots"]]
     out = os.path.abspath(out)
     if still is not None or blend:
@@ -1034,6 +1161,8 @@ def render(plan, out, base_dir, still=None, blend=None):
             updates = build_shot(shot, plan, i, base_dir)
             plan["shot_exposure"] = EXPOSURE[shot["time"]]
             setup_render(plan)
+            if matte:
+                to_matte()
             S = bpy.context.scene
             S.frame_start, S.frame_end = 1, frames[i]
             blur = S.render.use_motion_blur
@@ -1053,9 +1182,10 @@ def render(plan, out, base_dir, still=None, blend=None):
                 bpy.ops.render.render(write_still=True)
         if still is not None:
             return
+        smooth_motion = ",tpad=stop_mode=clone:stop_duration=1,minterpolate=fps=%s" % plan["fps"] if plan["fps"] != fps else ""
         cmd = ["ffmpeg", "-y", "-loglevel", "error", "-framerate", str(fps), "-i", os.path.join(tmp, "f%05d.png")]
         if plan["audio"]:
             cmd += ["-i", os.path.join(base_dir, plan["audio"]), "-af", "apad", "-c:a", "aac"]
-        cmd += ["-t", str(count / fps), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2",
+        cmd += ["-t", str(count / fps), "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2" + smooth_motion,
                 "-c:v", "libx264", "-pix_fmt", "yuv420p", "-crf", "18", out]
         subprocess.run(cmd, check=True)

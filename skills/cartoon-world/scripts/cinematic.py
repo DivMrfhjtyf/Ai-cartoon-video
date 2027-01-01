@@ -9,6 +9,7 @@ from mathutils import Vector
 ap = argparse.ArgumentParser()
 ap.add_argument("scene"); ap.add_argument("-o", "--out", default="cinematic.mp4")
 ap.add_argument("--still", type=float); ap.add_argument("--preview", action="store_true")
+ap.add_argument("--mask", action="store_true", help="render a colour matte of characters and objects instead of the picture")
 ap.add_argument("--plan", action="store_true", help="print the chosen shot plan and stop")
 ap.add_argument("--blend", help="save the shot at --still as a .blend file to edit by hand")
 args = ap.parse_args(sys.argv[sys.argv.index("--")+1:])
@@ -24,9 +25,9 @@ if director.is_directed(SC):
     if args.plan: print(json.dumps(PLAN, indent=2, ensure_ascii=False))
     else:
         from cine import engine
-        engine.render(PLAN, args.out, BASE, still=args.still, blend=args.blend)
+        engine.render(PLAN, args.out, BASE, still=args.still, blend=args.blend, matte=args.mask)
     sys.exit(0)
-if args.plan or args.blend: sys.exit("--plan and --blend need a scene with concept, script or shots")
+if args.plan or args.blend or args.mask: sys.exit("--plan, --blend and --mask need a scene with concept, script or shots")
 FPS, DUR = SC.get("fps", 30), SC["duration"]
 N = int(FPS*DUR); RNG = random.Random(SC.get("seed", 1))
 

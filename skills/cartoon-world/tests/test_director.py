@@ -41,6 +41,16 @@ class DirectorTests(unittest.TestCase):
         names = style.load()["looks"]
         plan({"concept": "x", "characters": [{"style": n} for n in names]})
 
+    def test_masks(self):
+        s = plan({"concept": "x", "characters": [{"mask": {"type": "spots", "area": "skin"}}],
+                  "objects": [{"mask": [{"type": "flakes"}, {"type": "racing_stripe"}]}]})["shots"][0]
+        self.assertEqual(s["characters"][0]["masks"][0]["amount"], .4)
+        self.assertEqual(len(s["objects"][0]["masks"]), 2)
+        with self.assertRaises(ValueError):
+            plan({"concept": "x", "characters": [{"mask": {"type": "zebra"}}]})
+        with self.assertRaises(ValueError):
+            plan({"concept": "x", "render_fps": 60})
+
     def test_bad_input_is_rejected(self):
         for sc in ({}, {"concept": "x", "camera": "spin"}, {"concept": "x", "features": {"blom": True}},
                    {"concept": "x", "quality": "ultra"}):

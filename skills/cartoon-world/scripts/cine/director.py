@@ -6,7 +6,7 @@ Choices are made by keyword rules. Any key written in the JSON wins over them.""
 import json, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from cine import style
+from cine import mask, style
 
 # First matching rule wins, so the more specific ones come first.
 RULES = {
@@ -45,6 +45,7 @@ DEFAULTS = {"environment": "field", "time": "golden", "weather": "clear"}
 CAMERAS = ["reveal", "orbit", "tracking", "push_in", "crane", "flyover", "follow", "pull_out", "closeup"]
 ACTIONS = ["idle", "walk", "run", "wave", "talk", "jump"]
 QUALITY = {"preview": {"scale": .4, "samples": 16, "volume": False},
+           "fast": {"scale": .75, "samples": 12, "volume": False},
            "medium": {"scale": .75, "samples": 48, "volume": True},
            "high": {"scale": 1.0, "samples": 128, "volume": True}}
 FEATURES = ["volumetrics", "bloom", "motion_blur", "dof", "grade", "captions"]
@@ -109,7 +110,8 @@ def plan(sc, styles=None):
             raise ValueError("duration must be above 0")
         act = pick("action", text) or "idle"
         chars = s.get("characters", sc.get("characters", []))
-        shot["characters"] = [dict(c, action=c.get("action", act), look=style.resolve(c, styles)) for c in chars]
+        shot["characters"] = [dict(c, action=c.get("action", act), look=style.resolve(c, styles),
+                                    masks=mask.resolve(c.get("mask"))) for c in chars]
         for c in shot["characters"]:
             if c["action"] not in ACTIONS:
                 raise ValueError(f"action={c['action']!r} is not one of {ACTIONS}")
@@ -117,13 +119,18 @@ def plan(sc, styles=None):
             name = c.get("style") or str(c.get("name", "")).lower()
             if "color" not in c and "color" not in styles["looks"].get(name, {}):
                 c["look"]["color"] = SHIRTS[n % len(SHIRTS)]
-        shot["objects"] = s.get("objects", sc.get("objects", []))
+        shot["objects"] = [dict(o, masks=mask.resolve(o.get("mask")))
+                           for o in s.get("objects", sc.get("objects", []))]
         shots.append(shot)
 
     feats = {f: True for f in FEATURES}
     feats["captions"] = False
     feats.update(sc.get("features", {}))
-    return {"fps": sc.get("fps", 30), "size": sc.get("size", [1280, 720]), "seed": sc.get("seed", 1),
+    fps = sc.get("fps", 30)
+    render_fps = sc.get("render_fps", fps)
+    if not 0 < render_fps <= fps:
+        raise ValueError("render_fps must be above 0 and not above fps")
+    return {"render_fps": render_fps, "fps": fps, "size": sc.get("size", [1280, 720]), "seed": sc.get("seed", 1),
             "quality": quality, "render": QUALITY[quality], "features": feats, "shots": shots,
             "title": sc.get("title"), "exposure": sc.get("exposure", 0), "hdri": sc.get("hdri"), "audio": sc.get("audio")}
 

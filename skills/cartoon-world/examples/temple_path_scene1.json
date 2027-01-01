@@ -1,0 +1,161 @@
+{
+ "title": "The Temple Path",
+ "size": [
+  1280,
+  720
+ ],
+ "fps": 30,
+ "quality": "high",
+ "seed": 4,
+ "features": {
+  "volumetrics": true,
+  "bloom": true,
+  "motion_blur": true,
+  "dof": true,
+  "grade": true,
+  "captions": false
+ },
+ "shots": [
+  {
+   "text": "Dawn wakes the forest.",
+   "duration": 5,
+   "environment": "forest",
+   "time": "dawn",
+   "weather": "clear",
+   "camera": "flyover",
+   "particles": "mist",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      7
+     ],
+     "to": [
+      -0.6,
+      4
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      7
+     ],
+     "to": [
+      0.6,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "text": "They walk on.",
+   "duration": 5,
+   "environment": "forest",
+   "time": "dawn",
+   "weather": "clear",
+   "camera": "follow",
+   "particles": "leaves",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      4
+     ],
+     "to": [
+      -0.6,
+      1
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      4
+     ],
+     "to": [
+      0.6,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "text": "Side by side.",
+   "duration": 5,
+   "environment": "forest",
+   "time": "dawn",
+   "weather": "clear",
+   "camera": "tracking",
+   "particles": "leaves",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      1
+     ],
+     "to": [
+      -0.6,
+      -2
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      1
+     ],
+     "to": [
+      0.6,
+      -2
+     ]
+    }
+   ]
+  },
+  {
+   "text": "The girl looks ahead.",
+   "duration": 5,
+   "environment": "forest",
+   "time": "dawn",
+   "weather": "clear",
+   "camera": "push_in",
+   "particles": "leaves",
+   "characters": [
+    {
+     "name": "old_man",
+     "action": "walk",
+     "from": [
+      -0.6,
+      -2
+     ],
+     "to": [
+      -0.6,
+      -5
+     ]
+    },
+    {
+     "name": "girl",
+     "action": "walk",
+     "from": [
+      0.6,
+      -2
+     ],
+     "to": [
+      0.6,
+      -5
+     ]
+    }
+   ]
+  }
+ ],
+ "exposure": 0.2
+}
