@@ -1,12 +1,17 @@
-"""Cinematic 3D renderer for Blender 4.x (Cycles).
-blender -b -P cinematic.py -- scene.json -o out.mp4 [--still SEC] [--preview]"""
+"""Cinematic 3D renderer for Blender 4.5 and 5.x (Cycles).
+blender -b -P cinematic.py -- scene.json -o out.mp4 [--still SEC] [--preview]
+python cinematic.py scene.json -o out.mp4        (with `pip install bpy`)
+Options: --quality draft|standard|high  --samples N  --size WxH  --frames DIR (resumable)"""
 import bpy, argparse, json, math, os, random, shutil, subprocess, sys, tempfile
 from mathutils import Vector
 
 ap = argparse.ArgumentParser()
 ap.add_argument("scene"); ap.add_argument("-o", "--out", default="cinematic.mp4")
 ap.add_argument("--still", type=float); ap.add_argument("--preview", action="store_true")
-args = ap.parse_args(sys.argv[sys.argv.index("--")+1:])
+ap.add_argument("--quality", choices=["draft", "standard", "high"])
+ap.add_argument("--samples", type=int); ap.add_argument("--size", help="WIDTHxHEIGHT")
+ap.add_argument("--frames", help="keep PNG frames here; rerun to resume")
+args = ap.parse_args(sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else sys.argv[1:])
 with open(args.scene, encoding="utf-8") as f: SC = json.load(f)
 BASE = os.path.dirname(os.path.abspath(args.scene))
 FPS, DUR = SC.get("fps", 30), SC["duration"]
@@ -90,6 +95,7 @@ bark  = mat("bark", (.07,.035,.015), (.17,.09,.04), .9, scale=12, bump=1)
 leaf  = mat("leaf", (.035,.15,.02), (.14,.27,.04), .55, scale=4, bump=.7, sss=.15)
 gold  = mat("gold", (1,.62,.13), rough=.22, metal=1)
 water = mat("water", (.015,.06,.08), rough=.04, metal=.7, scale=5, bump=.08)
+fall  = mat("fall", (.35,.58,.68), (.85,.94,.97), rough=.15, scale=2.5, bump=.4)
 cloth = mat("cloth", (.5,.02,.02), rough=.7, scale=90, bump=.3)
 mote  = mat("mote", (1,.7,.25), rough=.3, metal=1)
 
@@ -150,11 +156,11 @@ for y in (-10.4, -3.6): cube((0, y, .15), (16.8, .4, .3), stone)
 # Narrow waterfall curtains and splash pools flank the main temple approach.
 for side in (-1, 1):
     wx = side * 9.2
-    cube((wx, 13.5, 2.4), (.34, 5.2, 4.8), water, .02)
+    cube((wx, 13.5, 2.4), (.34, 5.2, 4.8), fall, .02)
     cube((wx, 13.5, .18), (3.0, 7.0, .26), water, .04)
     for j in range(12):
         sphere((wx+RNG.uniform(-.5,.5), RNG.uniform(10.5,16.5), RNG.uniform(.25,3.8)),
-               RNG.uniform(.05,.14), water, (1,1.6,2.4))
+               RNG.uniform(.05,.14), fall, (1,1.6,2.4))
 temple(0, 18, 1.4); temple(-17, 26); temple(18, 24)
 for x in (-9, -4, 4, 9): flag(x, 3)
 for _ in range(SC.get("trees", 38)):
@@ -243,7 +249,9 @@ if SC.get("hdri"):
     env = nt.nodes.new("ShaderNodeTexEnvironment"); env.image = bpy.data.images.load(os.path.join(BASE, SC["hdri"]))
     nt.links.new(env.outputs["Color"], bg.inputs["Color"])
 else:
-    sky = nt.nodes.new("ShaderNodeTexSky"); sky.sky_type = "NISHITA"; sky.sun_disc = False
+    sky = nt.nodes.new("ShaderNodeTexSky"); sky.sun_disc = False
+    kinds = [i.identifier for i in sky.bl_rna.properties["sky_type"].enum_items]
+    sky.sky_type = "NISHITA" if "NISHITA" in kinds else "MULTIPLE_SCATTERING"
     sky.sun_elevation = math.radians(9); sky.sun_rotation = math.radians(-50)
     nt.links.new(sky.outputs["Color"], bg.inputs["Color"])
     bg.inputs["Strength"].default_value = .18
@@ -262,6 +270,15 @@ t.links.new(vol.outputs["Volume"], t.nodes["Material Output"].inputs["Volume"]);
 # ---------- drone camera ----------
 def drone(kind, p):
     e = p*p*(3-2*p)
+    if kind == "fpv":                       # low, fast weave towards the temple
+        pos = Vector((math.sin(p*math.pi*2)*4, -22+30*e, 2.4+math.sin(p*math.pi)*2.5))
+        return pos, Vector((math.sin(p*math.pi*2+.8)*2, pos.y+12, 3))
+    if kind == "top_down":                  # overhead, descending and rotating
+        a = math.radians(-90+50*e); h = 38-14*e
+        return Vector((3*math.cos(a), 2+3*math.sin(a), h)), Vector((0, 4, 0))
+    if kind == "spiral":                    # rising orbit
+        a = math.radians(-140+120*e); r = 24-7*e
+        return Vector((r*math.cos(a), 8+r*math.sin(a), 3+11*e)), Vector((0, 10, 3))
     if kind == "temple_reveal_orbit":
         # 0-42%: very wide aerial approach; 42-72%: descend and push in;
         # 72-100%: smooth orbit around the main entrance.
@@ -290,22 +307,35 @@ def drone(kind, p):
         return Vector((-11+8*e, -14+4*e, 3+12*e)), Vector((0, 5, 2))
     if kind == "tracking":
         return Vector((-12+18*e, -12, 4.5)), Vector((-4+8*e, 0, 1.6))
-    sys.exit("drone must be orbit, reveal, flyover, follow, push_in, pull_out, crane or tracking")
+    sys.exit("drone must be fpv, top_down, spiral, temple_reveal_orbit, orbit, reveal, flyover, follow, push_in, pull_out, crane or tracking")
 cam = bpy.data.cameras.new("cam"); cam.lens = SC.get("lens", 30)
 if SC.get("dof", False):
     cam.dof.use_dof = True
     cam.dof.aperture_fstop = SC.get("f_stop", 2.8)
 co = bpy.data.objects.new("cam", cam); S.collection.objects.link(co); S.camera = co
+shots = SC.get("shots") or [{"drone": SC.get("drone", "orbit"), "seconds": DUR}]
+def shot_at(t):                             # hard cut between consecutive drone shots
+    start = 0.0
+    for i, sh in enumerate(shots):
+        if t < start + sh["seconds"] or i == len(shots)-1:
+            return sh, min(1.0, max(0.0, (t-start)/sh["seconds"])), i
+        start += sh["seconds"]
+cuts = []
 for f in range(1, N+1):
-    pos, look = drone(SC.get("drone", "orbit"), (f-1)/max(1, N-1))
+    sh, p, idx = shot_at((f-1)/FPS)
+    if not cuts or cuts[-1][1] != idx: cuts.append((f, idx))
+    pos, look = drone(sh["drone"], p)
+    co.rotation_mode = "XYZ"
     co.location = pos; co.rotation_euler = (look-pos).to_track_quat("-Z", "Y").to_euler()
     co.keyframe_insert("location", frame=f); co.keyframe_insert("rotation_euler", frame=f)
 
 # ---------- render, motion blur, tone mapping, bloom, grade ----------
-W, H = SC.get("size", [1920, 1080])
+W, H = map(int, args.size.lower().split("x")) if args.size else SC.get("size", [1920, 1080])
 S.render.engine = "CYCLES"; S.render.resolution_x, S.render.resolution_y = W, H
 S.render.resolution_percentage = 40 if args.preview else 100
-S.cycles.samples = 24 if args.preview else SC.get("samples", 96)
+S.cycles.samples = args.samples or {"draft": 16, "standard": 64, "high": 160}.get(args.quality) \
+    or (24 if args.preview else SC.get("samples", 96))
+S.render.use_persistent_data = True         # reuse the BVH between frames
 # some Linux builds ship without the denoiser
 try:
     import _cycles; S.cycles.use_denoising = bool(_cycles.with_openimagedenoise)
@@ -319,6 +349,7 @@ try:
 except AttributeError:
     pass
 S.render.use_motion_blur = SC.get("motion_blur", True); S.render.motion_blur_shutter = SC.get("motion_blur_shutter", .5)
+if len(cuts) > 1: S.render.motion_blur_position = "START"
 S.render.fps = FPS; S.frame_start, S.frame_end = 1, N
 prefs = bpy.context.preferences.addons["cycles"].preferences
 for kind in ("OPTIX", "CUDA", "HIP", "METAL", "ONEAPI"):
@@ -338,20 +369,42 @@ for name in (("Standard",) if aces else (SC.get("view"), "AgX", "Filmic")):
 S.view_settings.exposure = SC.get("exposure", 0)
 S.view_settings.gamma = SC.get("gamma", 1.0)
 
-S.use_nodes = True; nt = S.node_tree; nt.nodes.clear()
+NEW_API = hasattr(S, "compositing_node_group")          # Blender 5.x
+if NEW_API:
+    nt = bpy.data.node_groups.new("post", "CompositorNodeTree"); S.compositing_node_group = nt
+    nt.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor")
+else:
+    S.use_nodes = True; nt = S.node_tree; nt.nodes.clear()
 rl = nt.nodes.new("CompositorNodeRLayers")
-glare = nt.nodes.new("CompositorNodeGlare"); glare.glare_type = "FOG_GLOW"; glare.threshold = 1.2; glare.mix = -.6
+glare = nt.nodes.new("CompositorNodeGlare")
 grade = nt.nodes.new("CompositorNodeColorBalance")
-grade.lift, grade.gamma, grade.gain = (.98,.99,1.03), (1.02,1,.98), (1.08,1.02,.94)
-out = nt.nodes.new("CompositorNodeComposite")
+LIFT, GAMMA, GAIN = (.98,.99,1.03), (1.02,1,.98), (1.08,1.02,.94)
+if NEW_API:
+    glare.inputs["Type"].default_value = "Bloom"
+    glare.inputs["Highlights Threshold"].default_value = 1.2
+    glare.inputs["Strength"].default_value = SC.get("bloom", .35)
+    for sock, v in (("Color Lift", LIFT), ("Color Gamma", GAMMA), ("Color Gain", GAIN)):
+        grade.inputs[sock].default_value = (*v, 1)
+    out = nt.nodes.new("NodeGroupOutput")
+else:
+    glare.glare_type = "FOG_GLOW"; glare.threshold = 1.2; glare.mix = -.6
+    grade.lift, grade.gamma, grade.gain = LIFT, GAMMA, GAIN
+    out = nt.nodes.new("CompositorNodeComposite")
 nt.links.new(rl.outputs["Image"], glare.inputs["Image"])
 nt.links.new(glare.outputs["Image"], grade.inputs["Image"])
 def mix(op, a, b):
-    n = nt.nodes.new("CompositorNodeMixRGB"); n.blend_type = op
-    for sock, v in ((n.inputs[1], a), (n.inputs[2], b)):
+    if NEW_API:
+        n = nt.nodes.new("ShaderNodeMix"); n.data_type = "RGBA"
+        sockets = {i.identifier: i for i in n.inputs}
+        sockets["Factor_Float"].default_value = 1.0
+        pair = (sockets["A_Color"], sockets["B_Color"])
+    else:
+        n = nt.nodes.new("CompositorNodeMixRGB"); pair = (n.inputs[1], n.inputs[2])
+    n.blend_type = op
+    for sock, v in zip(pair, (a, b)):
         if isinstance(v, float): sock.default_value = (v, v, v, 1)
         else: nt.links.new(v, sock)
-    return n.outputs["Image"]
+    return next(o for o in n.outputs if o.identifier == ("Result_Color" if NEW_API else "Image"))
 col = grade.outputs["Image"]
 if aces:                                     # ACES filmic curve (Narkowicz fit)
     x = mix("MULTIPLY", col, .8)
@@ -367,8 +420,14 @@ if args.still is not None:
 else:
     if not shutil.which("ffmpeg"): sys.exit("ffmpeg not found")
     with tempfile.TemporaryDirectory() as tmp:
-        S.render.filepath = os.path.join(tmp, "f"); bpy.ops.render.render(animation=True)
-        cmd = ["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",os.path.join(tmp,"f%04d.png")]
+        frames = os.path.abspath(args.frames) if args.frames else tmp
+        os.makedirs(frames, exist_ok=True)
+        for f in range(1, N+1):
+            path = os.path.join(frames, f"f{f:04d}.png")
+            if os.path.exists(path): continue
+            S.frame_set(f); S.render.filepath = path; bpy.ops.render.render(write_still=True)
+            print(f"frame {f}/{N}", flush=True)
+        cmd = ["ffmpeg","-y","-loglevel","error","-framerate",str(FPS),"-i",os.path.join(frames,"f%04d.png")]
         if SC.get("audio"): cmd += ["-i", os.path.join(BASE, SC["audio"]), "-af", "apad", "-c:a", "aac"]
         cmd += ["-t",str(DUR),"-c:v","libx264","-pix_fmt","yuv420p","-crf","18",os.path.abspath(args.out)]
         subprocess.run(cmd, check=True)

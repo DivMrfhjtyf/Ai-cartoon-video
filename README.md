@@ -166,3 +166,7 @@ python -m unittest discover -s skills/cartoon-world/tests -v
 ```
 
 The tests cover catalogue validation, metadata search and filters, missing local files, safe path resolution, and malformed catalogue data.
+
+## Quality brief and drone reels
+
+Claude reads [PROMPT.md](skills/cartoon-world/PROMPT.md) first. Check tools with `python skills/cartoon-world/scripts/check_setup.py`. See `examples/drone_reel.json` (3D, multiple drone shots) and `examples/reel_2d.json` (2D), both 1080x1920 at 30 FPS. The cinematic renderer runs on Blender 4.5 or 5.x, or with `pip install -r skills/cartoon-world/requirements-3d.txt`.

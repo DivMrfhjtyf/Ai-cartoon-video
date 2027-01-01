@@ -1,0 +1,9 @@
+{"mode": "2d", "duration": 10, "fps": 30, "size": [1080, 1920], "time": "sunset", "seed": 7, "camera": [0, 6],
+ "world": {"tree": 14, "pine": 8, "house": 4, "flower": 30, "bush": 10, "rock": 6, "lamp": 2},
+ "actors": [{"kind": "boy", "from": -2, "to": 5, "action": "walk"},
+            {"kind": "dog", "from": -3.5, "to": 3.5, "action": "walk"},
+            {"kind": "girl", "from": 7.5, "action": "wave"},
+            {"kind": "bird", "from": -4, "to": 10}],
+ "captions": [{"start": 0, "end": 4, "text": "Golden evening in the village"},
+              {"start": 4, "end": 7.5, "text": "Let's go, Sheru!"},
+              {"start": 7.5, "end": 10, "text": "A friend is waiting"}]}

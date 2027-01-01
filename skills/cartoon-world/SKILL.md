@@ -6,6 +6,8 @@ description: Create 2D or 3D open-world cartoon animation videos (MP4) from a st
 
 Folder with this file = `SKILL_DIR`.
 
+**First read `SKILL_DIR/PROMPT.md` and follow it.**
+
 1. Ask for the story only if none was given. Defaults: 2d, 1280x720, 20-30 s. Vertical shorts use size [720, 1280].
 2. Split the story into scenes of 5-10 s. Write one JSON file per scene (format below, see `examples/village.json`).
 3. Setup once: `pip install -r SKILL_DIR/requirements.txt`; ffmpeg must be installed.
@@ -57,3 +59,6 @@ character model, rig and outfit choices across shots unless the story changes
 them. Check each asset's recorded licence before use. The catalogue starts empty
 until local assets and verified metadata are added. See
 `asset_library/README.md` and `asset_library/LICENSES.md`.
+
+## Multiple drone shots and render options
+`"shots": [{"drone": "reveal", "seconds": 3}, {"drone": "fpv", "seconds": 3}]` cuts between camera moves; the seconds should add up to `duration`. Extra moves: fpv, top_down, spiral. Flags: `--quality draft|standard|high`, `--samples N`, `--size 1080x1920`, `--frames DIR` (rerun to resume). Without the Blender app: `pip install -r SKILL_DIR/requirements-3d.txt` then `python SKILL_DIR/scripts/cinematic.py scene.json -o out.mp4`. `bloom` strength applies on Blender 5.x.

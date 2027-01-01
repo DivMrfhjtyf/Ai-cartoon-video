@@ -1,0 +1,5 @@
+{"duration": 3, "fps": 30, "size": [1080, 1920], "seed": 12, "lens": 30, "fog": 0.004, "particles": 160, "trees": 28,
+ "motion_blur": true, "motion_blur_shutter": 0.45, "tonemap": "aces",
+ "shots": [{"drone": "reveal", "seconds": 1.5}, {"drone": "push_in", "seconds": 1.5}],
+ "characters": [{"from": [-2.2, 0], "to": [-0.6, 0], "color": [0.72, 0.12, 0.04]},
+                {"from": [2.2, 1], "to": [0.7, 1], "color": [0.04, 0.16, 0.62]}]}
