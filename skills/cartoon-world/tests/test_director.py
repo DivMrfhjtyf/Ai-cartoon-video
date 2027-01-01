@@ -51,6 +51,11 @@ class DirectorTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan({"concept": "x", "render_fps": 60})
 
+    def test_resolution_is_exact_output_height(self):
+        p = plan({"concept": "x", "resolution": 200})
+        self.assertEqual((p["size"], p["render"]["scale"]), ([356, 200], 1.0))
+        self.assertEqual(plan({"concept": "x", "resolution": 300})["size"], [534, 300])
+
     def test_bad_input_is_rejected(self):
         for sc in ({}, {"concept": "x", "camera": "spin"}, {"concept": "x", "features": {"blom": True}},
                    {"concept": "x", "quality": "ultra"}):

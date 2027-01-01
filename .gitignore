@@ -6,3 +6,4 @@ __pycache__/
 skills/cartoon-world/asset_library/assets/**
 !skills/cartoon-world/asset_library/assets/**/
 !skills/cartoon-world/asset_library/assets/**/.gitkeep
+.venv/

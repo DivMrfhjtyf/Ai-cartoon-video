@@ -126,12 +126,19 @@ def plan(sc, styles=None):
     feats = {f: True for f in FEATURES}
     feats["captions"] = False
     feats.update(sc.get("features", {}))
+    size, render_cfg = sc.get("size", [1280, 720]), QUALITY[quality]
+    if "resolution" in sc:                      # exact output height, 16:9
+        height = sc["resolution"]
+        if not 100 <= height <= 2160:
+            raise ValueError("resolution is the video height, 100 to 2160")
+        size = [round(height * 16 / 9 / 2) * 2, height]
+        render_cfg = dict(render_cfg, scale=1.0)
     fps = sc.get("fps", 30)
     render_fps = sc.get("render_fps", fps)
     if not 0 < render_fps <= fps:
         raise ValueError("render_fps must be above 0 and not above fps")
-    return {"render_fps": render_fps, "fps": fps, "size": sc.get("size", [1280, 720]), "seed": sc.get("seed", 1),
-            "quality": quality, "render": QUALITY[quality], "features": feats, "shots": shots,
+    return {"render_fps": render_fps, "fps": fps, "size": size, "seed": sc.get("seed", 1),
+            "quality": quality, "render": render_cfg, "features": feats, "shots": shots,
             "title": sc.get("title"), "exposure": sc.get("exposure", 0), "hdri": sc.get("hdri"), "audio": sc.get("audio")}
 
 

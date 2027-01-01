@@ -27,6 +27,7 @@ over to the next shot until the text changes them. Anything written in the JSON 
 | quality | preview, fast, medium, high |
 | render_fps | render fewer frames and fill in the rest, e.g. 10 with fps 30 |
 | size, fps, seed, shot_duration | `[1280,720]`, 30, 1, seconds |
+| resolution | exact video height, e.g. 200 or 300 (replaces `size` and quality scaling) |
 | exposure | brighter (+) or darker (-) |
 | title, hdri, audio | text, `.hdr/.exr` file, sound file (paths relative to the JSON) |
 | features | true/false: volumetrics, bloom, motion_blur, dof, grade, captions |
