@@ -1,16 +1,17 @@
 # Scene plan: 30 seconds, 6 shots, sunrise, clear, light wind from the west
 
-Output: 534x300, 25 fps (750 frames), no dialogue. Status: waiting for approval.
+Output: 1280x720, 40 fps, 1200 frames (30 s), no dialogue. Status: waiting for approval.
+Open point: the request also says 1700 frames, which at 40 fps is 42.5 s.
 
 ## Shots
 | # | time | frames | action | camera | mood |
 |---|---|---|---|---|---|
-| 1 | 0-5s | 1-125 | Two armies face each other, banners and dust move, birds cross; the chariot waits behind the Pandava line | drone, high from the south, slowly descending | huge, tense |
-| 2 | 5-11s | 126-275 | Krishna drives from (-20,0) toward the open ground; wheels turn, horses trot | low tracking beside the wheels and hooves | motion, dust |
-| 3 | 11-17s | 276-425 | The chariot slows and stops at (0,0); horses settle; Arjuna stands with Gandiva | 180 degree orbit on the south side | arrival |
-| 4 | 17-21s | 426-525 | Arjuna looks at the Kaurava army, then slowly lowers the bow | close-up of Arjuna, slight push in | doubt |
-| 5 | 21-25s | 526-625 | Krishna, reins in hand, turns his head back to Arjuna | close-up of Krishna | calm |
-| 6 | 25-30s | 626-750 | Arjuna sits down, bow and arrows put aside; the chariot is small between the armies | rising pull-out | stillness |
+| 1 | 0-5s | 1-200 | Two armies face each other, banners and dust move, birds cross; the chariot waits behind the Pandava line | drone, high from the south, slowly descending | huge, tense |
+| 2 | 5-11s | 201-440 | Krishna drives from (-20,0) toward the open ground; wheels turn, horses trot | low tracking beside the wheels and hooves | motion, dust |
+| 3 | 11-17s | 441-680 | The chariot slows and stops at (0,0); horses settle; Arjuna stands with Gandiva | 180 degree orbit on the south side | arrival |
+| 4 | 17-21s | 681-840 | Arjuna looks at the Kaurava army, then slowly lowers the bow | close-up of Arjuna, slight push in | doubt |
+| 5 | 21-25s | 841-1000 | Krishna, reins in hand, turns his head back to Arjuna | close-up of Krishna | calm |
+| 6 | 25-30s | 1001-1200 | Arjuna sits down, bow and arrows put aside; the chariot is small between the armies | rising pull-out | stillness |
 
 ## Objects
 | object | count | size (m) |
