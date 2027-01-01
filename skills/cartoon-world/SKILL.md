@@ -6,7 +6,7 @@ description: Create 2D or 3D open-world cartoon animation videos (MP4) from a st
 
 Folder with this file = `SKILL_DIR`.
 
-**First read `SKILL_DIR/PROMPT.md` and follow it.**
+**Before generating any animation or video, read `SKILL_DIR/PROMPT.md` and follow it.** Helpers for rigs, mocap, water, physics, particles and trees are in `SKILL_DIR/scripts/features.py`.
 
 1. Ask for the story only if none was given. Defaults: 2d, 1280x720, 20-30 s. Vertical shorts use size [720, 1280].
 2. Split the story into scenes of 5-10 s. Write one JSON file per scene (format below, see `examples/village.json`).
