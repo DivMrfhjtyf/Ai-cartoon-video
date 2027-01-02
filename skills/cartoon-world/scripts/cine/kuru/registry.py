@@ -36,6 +36,12 @@ def build(name):
         army.flag("f2", 0, .2, 3.4, (.55, .03, .02))
         army.flag("f3", 0, 2.2, 3.4, (.02, .05, .3))
         return 4.4, 5.0
+    if name == "krishna":
+        from cine.kuru import people
+        figure = people.Figure("krishna")
+        figure.pose()
+        figure.face.set(smile=.32, brows_up=.08)
+        return 2.0, 1.35
     if name == "faces":
         from cine.kuru import people
         looks = ("abhimanyu", "drona", "shakuni", "narrator")
