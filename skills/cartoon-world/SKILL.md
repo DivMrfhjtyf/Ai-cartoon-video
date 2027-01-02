@@ -61,3 +61,8 @@ character model, rig and outfit choices across shots unless the story changes
 them. Check each asset's recorded licence before use. The catalogue starts empty
 until local assets and verified metadata are added. See
 `asset_library/README.md` and `asset_library/LICENSES.md`.
+## Lord Krishna procedural character
+
+When creating or refining the Lord Krishna character, read `projects/krishna/character_spec.md` first and use the supplied reference image to preserve the existing identity. The rig-compatible procedural implementation lives in `scripts/cine/kuru/people.py`, with Krishna-specific tilak, crown, peacock-feather, nostril and hair finishing geometry in `scripts/cine/kuru/krishna_details.py`. Keep the existing `Figure.pose()` and `Figure.face.set()` animation interfaces intact.
+
+The studio helper can build and render a three-view model sheet with `cine.kuru.studio.model_sheet("krishna", output_path)`. The asset catalogue record stays `planned` until a local `.blend` has actually been generated, checked and saved under `asset_library/assets/characters/`.
