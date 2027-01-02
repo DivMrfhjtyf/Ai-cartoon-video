@@ -20,4 +20,20 @@ def build(name):
         weapons.bow().location = (0, -.25, .9)
         weapons.quiver().location = (0, .25, .5)
         return 1.8, 1.0
+    if name == "soldiers":
+        from cine.kuru import army
+        for i, side in enumerate(("pandava", "kaurava")):
+            for j, me in enumerate(army.soldier_meshes(side)):
+                army.place_soldier(me, 0, (i * 3 + j - 2.5) * .9, 0)
+        return 2.6, 5.6
+    if name == "elephant":
+        from cine.kuru import army
+        army.elephant(armored=True)
+        return 3.8, 4.8
+    if name == "banners":
+        from cine.kuru import army, common
+        army.flag("f1", 0, -1.8, 4, (.75, .72, .66), umbrella=True)
+        army.flag("f2", 0, .2, 3.4, (.55, .03, .02))
+        army.flag("f3", 0, 2.2, 3.4, (.02, .05, .3))
+        return 4.4, 5.0
     raise SystemExit("unknown model " + name)
