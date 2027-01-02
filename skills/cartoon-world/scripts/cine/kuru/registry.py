@@ -15,4 +15,9 @@ def build(name):
         from cine.kuru import chariot
         chariot.Chariot().pose(t=.3)
         return 5.0, 6.0
+    if name == "weapons":
+        from cine.kuru import weapons
+        weapons.bow().location = (0, -.25, .9)
+        weapons.quiver().location = (0, .25, .5)
+        return 1.8, 1.0
     raise SystemExit("unknown model " + name)

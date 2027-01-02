@@ -1,6 +1,7 @@
 """Krishna and Arjuna: jointed figures, about 1.8 m, posed with two-bone arms and legs."""
 import math
 from cine.kuru.common import *
+from cine.kuru import weapons
 
 HIP, TORSO = .98, .52          # hip height; hip to shoulder
 UPPER, FORE = .30, .29         # arm segments (wrist, the hand adds .07)
@@ -128,6 +129,9 @@ class Figure:
         tube(n + "_scarf", [(-.14, -.1, .02), (-.135, .06, .3), (-.06, .19, .52), (.09, .18, .45), (.19, .2, .25), (.17, .22, -.02)],
              .028, sash, self.spine, taper=(.8, 1, 1.2, 1.2, 1, .7))
         self.neck = head(n, L, M, self.spine)
+        if name == "arjuna":           # quiver slung on the back, arrows at the right shoulder
+            q = weapons.quiver(n + "_quiver", self.spine)
+            q.location = (-.2, .1, .02); q.rotation_euler = (math.radians(24), math.radians(-6), 0)
         # arms
         self.arms = {}
         for s, side in ((1, "L"), (-1, "R")):
