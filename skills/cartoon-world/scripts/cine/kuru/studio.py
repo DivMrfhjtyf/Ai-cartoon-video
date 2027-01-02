@@ -7,7 +7,7 @@ def render_setup(w, h, samples):
     S = bpy.context.scene
     S.render.engine = "CYCLES"; S.cycles.samples = samples
     S.cycles.use_denoising = True; S.cycles.use_adaptive_sampling = True
-    S.cycles.max_bounces = 4; S.cycles.transparent_max_bounces = 12
+    S.cycles.max_bounces = 4; S.cycles.transparent_max_bounces = 64
     S.render.resolution_x, S.render.resolution_y = w, h
     S.render.resolution_percentage = 100
     S.render.use_persistent_data = True
