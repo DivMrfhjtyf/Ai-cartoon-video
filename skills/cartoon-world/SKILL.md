@@ -4,6 +4,8 @@ description: Create 2D or 3D open-world cartoon animation videos (MP4) from a st
 ---
 # Cartoon World video maker
 
+For any 3D animation request, read PIPELINE.md in SKILL_DIR first and follow it. It overrides the 2D defaults below.
+
 Folder with this file = `SKILL_DIR`.
 
 1. Ask for the story only if none was given. Defaults: 2d, 1280x720, 20-30 s. Vertical shorts use size [720, 1280].
