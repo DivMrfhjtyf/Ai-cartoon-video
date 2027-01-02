@@ -47,7 +47,7 @@ def head(name, L, M, parent):
                            ("sphere", c + V((.122, 0, -.044)), (.034, .045, .028))], M["skin"], neck, remesh=.006, smooth_iter=2)
     for s in (-1, 1):
         e = c + V((.092, s * .043, .008))
-        parts(name + "_eye", [("sphere", e, (.03, .046, .026))], M["white"], neck)
+        parts(name + "_eye", [("sphere", e, (.034, .051, .029) if name == "krishna" else (.03, .046, .026))], M["white"], neck)
         tube(name + "_lid", [e + V((.004, -.027, .002)), e + V((.017, 0, .013)), e + V((.004, .027, .002))], .0042, M["hair"], neck)
         parts(name + "_ear", [("sphere", c + V((0, s * .103, -.005)), (.04, .022, .065))], M["skin"], neck)
         if not L.get("modern"):
@@ -90,7 +90,10 @@ def head(name, L, M, parent):
         for size, depth, m in (((.012, .095, .14), 0, M["green"]), ((.012, .062, .085), .005, M["teal"]),
                                ((.012, .036, .046), .01, M["navy"])):
             parts(name + "_eyespot", [("sphere", tip + V((depth, 0, 0)), size)], m, neck)
-    if not L.get("modern"):
+    if name == "krishna":
+        from cine.kuru.krishna_details import add_details
+        add_details(name, c, M, neck)
+    elif not L.get("modern"):
         mark = [c + V((.106, 0, .03)), c + V((.104, 0, .066))]
         tube(name + "_tilak", mark, .006, M["red" if L["armor"] else "sandal"], neck)
     return neck, face
@@ -104,15 +107,16 @@ class Face:
         for s in (-1, 1):
             e = c + V((.092, s * .043, .008))
             pts = [e + V((.004, -s * .03, .028)), e + V((.016, 0, .042)), e + V((-.004, s * .03, .03))]
-            self.brows.append((tube(name + "_brow", pts, .006, M["hair"], neck, taper=(1, 1.1, .4)), pts))
+            self.brows.append((tube(name + "_brow", pts, .008 if name == "krishna" else .006, M["hair"], neck, taper=(1, 1.1, .4)), pts))
             lid = parts(name + "_eyelid", [("sphere", (0, 0, 0), (.026, .052, .03))], M["skin"], neck, loc=e)
             self.lids.append((lid, e))
-            iris = parts(name + "_iris", [("sphere", (0, 0, 0), (.009, .019, .019))], M["iris"], neck)
+            iris_size = (.011, .022, .022) if name == "krishna" else (.009, .019, .019)
+            iris = parts(name + "_iris", [("sphere", (0, 0, 0), iris_size)], M["iris"], neck)
             self.irises.append((iris, e + V((.013, -s * .002, 0))))
         self.cavity = parts(name + "_mouth", [("sphere", (0, 0, 0), (.016, .05, .01))], M["mouth"], neck)
         self.teeth = parts(name + "_teeth", [("box", (0, 0, 0), (.006, .034, .008))], M["white"], neck)
-        self.upper = tube(name + "_lipu", [c] * 3, .0068, M["lips"], neck, taper=(.4, 1.1, .4))
-        self.lower = tube(name + "_lipl", [c] * 3, .0075, M["lips"], neck, taper=(.4, 1.2, .4))
+        self.upper = tube(name + "_lipu", [c] * 3, .0082 if name == "krishna" else .0068, M["lips"], neck, taper=(.4, 1.1, .4))
+        self.lower = tube(name + "_lipl", [c] * 3, .0088 if name == "krishna" else .0075, M["lips"], neck, taper=(.4, 1.2, .4))
         self.set()
 
     def set(self, talk=0.0, smile=.15, frown=0.0, brows_up=0.0, sad=0.0, blink=0.0, wide=0.0, gaze=(0.0, 0.0)):
