@@ -1,7 +1,18 @@
 # Scene plan: 30 seconds, 6 shots, sunrise, clear, light wind from the west
 
-Output: 1280x720, 40 fps, 1200 frames (30 s), no dialogue. Status: waiting for approval.
-Open point: the request also says 1700 frames, which at 40 fps is 42.5 s.
+Output: 1280x720, 40 fps, 1200 frames (30 s), no dialogue. Status: approved (the request's
+1700 frames would be 42.5 s, so 30 s was kept).
+
+Build and render (from `skills/cartoon-world/`, after `tools/setup.sh`):
+```bash
+P="../../.venv/bin/python tools/blender.py scripts/kurukshetra.py --"
+$P --model horse -o horse.png            # any model alone
+$P --check                               # floating / crossing parts
+$P --still 1 2 3 4 5 6 -o 'shot{n}.png'
+$P --frames frames_preview --preview     # 426x240, every 4th frame
+$P --frames frames_final                 # 1280x720; skips frames already there
+ffmpeg -framerate 40 -i frames_final/f%04d.png -c:v libx264 -pix_fmt yuv420p -crf 18 kurukshetra.mp4
+```
 
 ## Shots
 | # | time | frames | action | camera | mood |
