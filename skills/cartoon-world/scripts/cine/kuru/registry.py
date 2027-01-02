@@ -36,4 +36,11 @@ def build(name):
         army.flag("f2", 0, .2, 3.4, (.55, .03, .02))
         army.flag("f3", 0, 2.2, 3.4, (.02, .05, .3))
         return 4.4, 5.0
+    if name == "faces":
+        from cine.kuru import people
+        looks = ("abhimanyu", "drona", "shakuni", "narrator")
+        states = (dict(talk=.7, brows_up=.4), dict(frown=1, smile=0), dict(talk=.6, smile=1, frown=.5), dict(talk=.2, sad=1, wide=1))
+        for i, (n, st) in enumerate(zip(looks, states)):
+            f = people.Figure(n); f.pose(); f.face.set(**st); f.root.location.y = (i - 1.5) * .55
+        return 2.0, 2.3
     raise SystemExit("unknown model " + name)
