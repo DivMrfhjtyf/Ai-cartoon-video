@@ -81,7 +81,7 @@ def head(name, L, M, parent):
     if L["crown"]:
         ring(name + "_diadem", c + V((-.004, 0, .078)), .108, .011, M["gold"], neck, flat=1.04)
         parts(name + "_jewel", [("sphere", c + V((.11, 0, .083)), (.022, .032, .04))], M["gem"], neck)
-    if L["crown"] == "peacock":
+    if L["crown"] == "peacock" and name != "krishna":
         lathe(name + "_mukut", [(.1, 0), (.095, .045), (.06, .09), (.022, .14), (.004, .165)], M["gold"], neck,
               loc=c + V((-.015, 0, .085)), pleat=.05, pleats=10)
         root = c + V((.025, .03, .19))
