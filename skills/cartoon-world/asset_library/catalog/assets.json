@@ -3,6 +3,53 @@
   "library_name": "Ai-cartoon-video local realistic 3D asset library",
   "storage": "local",
   "asset_root": "assets",
-  "categories": ["human", "environment", "vehicle", "camera", "animation", "outfit"],
-  "assets": []
+  "categories": [
+    "human",
+    "environment",
+    "vehicle",
+    "camera",
+    "animation",
+    "outfit"
+  ],
+  "assets": [
+    {
+      "id": "character_krishna_procedural_001",
+      "name": "Lord Krishna — detailed procedural 3D character",
+      "category": "human",
+      "description": "Existing rig-compatible Krishna figure upgraded with expressive animated eyes, Vaishnava tilak, detailed mukut, peacock feather, hair and jewellery. Procedural Blender source; local blend asset is not yet generated.",
+      "style": "cartoon-realistic 3D",
+      "tags": [
+        "krishna",
+        "mythology",
+        "blue-skin",
+        "vaishnava-tilak",
+        "peacock-feather",
+        "mukut",
+        "gold-jewellery",
+        "facial-animation",
+        "procedural",
+        "blender",
+        "rig-compatible"
+      ],
+      "status": "planned",
+      "model_file": null,
+      "format": "blend",
+      "rig": "existing-kurukshetra-figure",
+      "animations": [
+        "idle",
+        "blink",
+        "gaze",
+        "brow_raise",
+        "smile",
+        "talk"
+      ],
+      "license": {
+        "type": "original procedural repository code",
+        "source": "DivMrfhjtyf/Ai-cartoon-video",
+        "creator": "Repository owner and contributors",
+        "attribution": "",
+        "verified": false
+      }
+    }
+  ]
 }
